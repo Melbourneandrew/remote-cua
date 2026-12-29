@@ -12,4 +12,5 @@ export enum Message {
   Fallback,
   MicOff,
   Reset,
+  Heard,
 }

@@ -1,10 +1,11 @@
 import { createServer } from "node:http";
-import { execFileSync } from "node:child_process";
+import { dockerDesktop, cloudDesktop } from "./provider.js";
+import { createComputer } from "remote-cua";
 import { readFileSync } from "node:fs";
 import { WebSocketServer, WebSocket } from "ws";
 import { buildSync } from "esbuild";
 import sharp from "sharp";
-import { connect } from "screen-relay";
+import { openDesktop } from "./transport.js";
 import {
   controller,
   FrameSource,
@@ -16,16 +17,27 @@ import {
 import { gatewaySession, integerPointPrompt } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 import { InputKind, type Transcriber } from "remote-cua";
-import { deliver } from "./input.js";
 import { Message } from "./shared.js";
-const host = "127.0.0.1:8744";
-const relay = "http://127.0.0.1:8743";
-const token = execFileSync(
-  "docker",
-  ["exec", "rcua-live", "screen-relay", "status", "--show-token"],
-  { encoding: "utf8" },
-).match(/^Token\s+(\S+)/m)?.[1];
-if (!token) throw Error("Start the rcua-live fixture first");
+const port = Number(process.env.LIVE_PORT ?? 8744);
+const host = "127.0.0.1:" + port;
+const cloud = process.argv.includes("--vercel");
+const lease = await createComputer({
+  sandbox: cloud
+    ? cloudDesktop()
+    : dockerDesktop(
+        process.env.LIVE_CONTAINER,
+        Number(process.env.LIVE_RELAY_PORT ?? 8743),
+      ),
+});
+const { url: relay, token } = lease.desktop;
+async function shutdown() {
+  for (const ws of wss.clients) ws.terminate();
+  server.close();
+  await lease.close();
+}
+for (const signal of ["SIGINT", "SIGTERM"])
+  process.once(signal, () => void shutdown());
+if (cloud) setTimeout(() => void shutdown(), 570000).unref();
 const gatewayKey =
   process.env.AI_GATEWAY_API_KEY ?? process.env.REMOTE_CUA_FREE_GATEWAY_KEY;
 const gateway = gatewayKey ? gatewaySession({ apiKey: gatewayKey }) : undefined;
@@ -89,7 +101,7 @@ server.on("upgrade", (req, socket, head) => {
   });
 });
 async function start(ws: WebSocket) {
-  const desktop = await connect({ url: relay, token });
+  const desktop = await openDesktop({ url: relay, token }, cloud);
   if (ws.readyState !== WebSocket.OPEN) {
     desktop.close();
     return;
@@ -119,7 +131,7 @@ async function start(ws: WebSocket) {
   const control = controller(
     frames,
     (action, signal) =>
-      deliver(desktop, action, signal, (p) => {
+      desktop.dispatch(action, signal, (p) => {
         send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
     vision,
@@ -157,6 +169,7 @@ async function start(ws: WebSocket) {
     endRtc();
   });
   const rtc = !!(await desktop.capabilities()).rtc;
+  console.log("Viewer RTC capability", rtc);
   await frames.read();
   send(Message.Ready, {
     width,
@@ -187,16 +200,21 @@ async function start(ws: WebSocket) {
     const owner = epoch;
 
     const outcome = await control.run(command, revision);
-    if (owner === epoch)
-      status(
-        [
-          "Applied",
-          "Screen changed. Try again.",
-          "No matching action",
-          "Stopped",
-          "Busy. Try again.",
-        ][outcome] ?? Delivery[outcome],
-      );
+    if (owner !== epoch) return;
+    const messages: Record<Delivery, string> = {
+      [Delivery.Applied]: "Applied",
+      [Delivery.Changed]: "The screen changed. Please try again.",
+      [Delivery.Rejected]:
+        "Try one command, like “Open the date filter” or “Scroll down”.",
+      [Delivery.Stopped]: "Stopped",
+      [Delivery.Busy]:
+        "Still working on the previous command. Try again in a moment.",
+      [Delivery.NoVision]:
+        "Visual commands need a model key. You can still click directly.",
+      [Delivery.NoTarget]:
+        "I couldn’t locate that target. Try the exact label on screen.",
+    };
+    status(messages[outcome]);
   }
   async function listen() {
     if (!gateway || mic) return;
@@ -219,7 +237,8 @@ async function start(ws: WebSocket) {
           send(Message.Reset, epoch);
           break;
         }
-        status(result.text);
+        send(Message.Heard, result.text);
+        status("Working…");
         void run(result.text, result.frameId).catch(() => {
           if (mic === now) status("Command failed");
         });
@@ -250,6 +269,7 @@ async function start(ws: WebSocket) {
         return;
       }
       if (type === Message.Playing && rtcSession) {
+        console.log("WebRTC playback confirmed");
         video = false;
         return;
       }
@@ -266,8 +286,15 @@ async function start(ws: WebSocket) {
           body: data,
           redirect: "error",
           signal: AbortSignal.timeout(10000),
-        });
-        if (!res.ok) return;
+        }).catch(() => undefined);
+        if (!res) {
+          console.log("RTC negotiation unavailable. Continuing JPEG delivery.");
+          return;
+        }
+        if (!res.ok) {
+          console.log("RTC offer rejected", res.status);
+          return;
+        }
         const location = res.headers.get("location");
         rtcSession =
           location && /^\/rtc\/sessions\/\d+$/.test(location)
@@ -302,6 +329,7 @@ async function start(ws: WebSocket) {
         data.length <= 200
       ) {
         if (/^stop$/i.test(data.trim())) return stop();
+        send(Message.Heard, "");
         if (Date.now() - last < 250) return;
         last = Date.now();
         status("Working…");
@@ -313,4 +341,4 @@ async function start(ws: WebSocket) {
     });
   });
 }
-server.listen(8744, "127.0.0.1", () => console.log("http://" + host));
+server.listen(port, "127.0.0.1", () => console.log("http://" + host));

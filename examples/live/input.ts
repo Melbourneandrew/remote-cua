@@ -16,7 +16,7 @@ enum Event {
   Vertical = "vertical",
 }
 export async function deliver(
-  session: Session,
+  session: Pick<Session, "input" | "close">,
   a: Action,
   signal: AbortSignal,
   show: (point: Point) => void,

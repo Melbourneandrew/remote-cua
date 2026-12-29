@@ -101,6 +101,9 @@ importers:
       '@remote-cua/vercel-gateway':
         specifier: workspace:*
         version: link:../../packages/models/vercel-gateway
+      '@remote-cua/vercel-sandbox':
+        specifier: workspace:^
+        version: link:../../packages/sandboxes/vercel
       '@types/ws':
         specifier: '8'
         version: 8.18.2

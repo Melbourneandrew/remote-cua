@@ -1,0 +1,17 @@
+# Build the same optional RTC engine as screen-relay CI.
+FROM remote-cua-eval:reviewed AS engine
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build git libssl-dev ca-certificates
+RUN git clone --depth 1 --branch v0.25.0 https://github.com/paullouisageneau/libdatachannel.git /tmp/rtc && cd /tmp/rtc && \
+    test "$(git rev-parse HEAD)" = af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc && \
+    git submodule update --init --recursive --depth 1 && \
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_WEBSOCKET=ON -DNO_EXAMPLES=ON -DNO_TESTS=ON && \
+    cmake --build build -j6 && cmake --install build && ldconfig
+WORKDIR /usr/local/lib/node_modules/screen-relay
+RUN make RTC=1 BACKENDS=x11 relay-engine
+FROM remote-cua-eval:reviewed
+USER root
+COPY --from=engine /usr/local/lib/libdatachannel* /usr/local/lib/
+RUN ldconfig
+COPY --from=engine --chown=node:node /usr/local/lib/node_modules/screen-relay/relay-engine /home/node/.local/share/screen-relay/engine/0.2.0/relay-engine
+USER node

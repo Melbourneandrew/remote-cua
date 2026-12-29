@@ -32,6 +32,34 @@ export type Action =
 export function valid(p: Point) {
   return p && [p.x, p.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
 }
+// Normalize conversational prefixes without treating arbitrary speech as commands.
+export function normalizeCommand(raw: string) {
+  const phrase = raw
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .replace(
+      /^(?:(?:please|hey|okay|ok|can you|would you|could you|will you|go ahead and)[, ]+)+/i,
+      "",
+    );
+  if (/^type /i.test(phrase)) return phrase;
+  return phrase
+    .replace(/,? please$/i, "")
+    .replace(/^(?:open|select|choose|tap|hit|pick) (?:on )?/i, "Click ")
+    .replace(/^(double[ -]click|click) (?:on )/i, "$1 ")
+    .replace(/^hover (?:on |over )?/i, "Hover over ")
+    .replace(
+      /^move (?:the |your )?(?:mouse|pointer|cursor) (?:over |to )/i,
+      "Move to ",
+    )
+    .replace(
+      /^press (?:the )?(enter|return|tab|escape|backspace)(?: key)?$/i,
+      (_, k) => "Press " + (/^return$/i.test(k) ? "Enter" : k),
+    )
+    .replace(
+      /^scroll (?:the page )?(up|down) (?:a (?:bit|little)|please)$/i,
+      "Scroll $1",
+    );
+}
 // Closed command grammar. The model can only supply a location.
 export async function resolveCommand(
   command: string,
@@ -39,7 +67,7 @@ export async function resolveCommand(
   signal: AbortSignal,
   predictor?: Predictor,
 ): Promise<Action | null> {
-  const text = command.trim().replace(/[.!]$/, "");
+  const text = normalizeCommand(command);
   const type = /^type (.{1,160})$/i.exec(text);
   if (type && !/[\x00-\x1f\x7f]/.test(type[1]))
     return { kind: ActionKind.Type, text: type[1] };
@@ -54,6 +82,7 @@ export async function resolveCommand(
   );
   const drag = /^drag (.+?) to (.+)$/i.exec(text);
   if (!scroll && !motion && !drag) return null;
+  if (/\b(?:not|never|cancel|instead|don['’]t|then)\b/i.test(text)) return null;
   async function locate(target: string) {
     const point = await predictor?.predict(
       "Click " + target + ".",
@@ -126,6 +155,8 @@ export enum Delivery {
   Rejected,
   Stopped,
   Busy,
+  NoVision,
+  NoTarget,
 }
 export function controller(
   frames: FrameSource,
@@ -145,10 +176,21 @@ export function controller(
         if (expected !== undefined && expected !== current.frameId)
           return Delivery.Changed;
         job.signal.throwIfAborted();
+        let attempted = false;
+        const tracker: Predictor = {
+          predict(...args) {
+            attempted = true;
+            return predictor
+              ? predictor.predict(...args)
+              : Promise.resolve(null);
+          },
+        };
         const action =
           typeof command === "string"
-            ? await resolveCommand(command, current, job.signal, predictor)
+            ? await resolveCommand(command, current, job.signal, tracker)
             : command;
+        if (!action && attempted)
+          return predictor ? Delivery.NoTarget : Delivery.NoVision;
         if (
           !action ||
           ("at" in action && !valid(action.at)) ||

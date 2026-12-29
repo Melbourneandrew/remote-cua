@@ -14,3 +14,21 @@ Optionally export AI_GATEWAY_API_KEY in the host shell for Grok STT and Inkling 
 With the browser disconnected, run `cd examples/live && pnpm exec tsx check.ts` on a fresh fixture. The optional --voice flag uses macOS say and FFmpeg with real provider calls. The host checks browser origins and allows one local session. It lacks production login, policy enforcement and multi-user isolation.
 
 Add `--vision` to the check to target hover, double-click, scroll and drag with real model coordinates. Run on a fresh fixture. Visual predictions can miss. A relay acknowledgement alone is insufficient, so the check also reads guest state. The sample uses a steady text caret to avoid unrelated frame changes. The optional [low-level probe](../../experiments/desktop/probe.mjs) drives this same fixture via the relay SDK with no viewer connected.
+
+## Try voice
+
+Click the waveform. While the microphone is open the bars respond to the incoming audio. Say “Could you open the date filter?” Wait for the menu, then say “Select last month”. Check the transcript above the controls. Give one action per utterance. Click the square or press Escape to stop.
+
+## Use a Vercel guest
+
+Set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `VERCEL_PROJECT_ID` on the host. Each command below creates a separate sandbox and may incur charges. Run from the repository root.
+
+```sh
+# Check two clicks against the selected range in the guest, then release it.
+pnpm exec tsx examples/live/cloud-check.ts
+
+# Start the browser demo with a remote guest instead of Docker.
+pnpm --filter @remote-cua/live exec tsx host.ts --vercel
+```
+
+Stop the local demo first or choose another port with `LIVE_PORT`. The Vercel guest has a ten-minute limit. The host uses the [desktop image](https://vercel.com/changelog/stream-a-vercel-sandbox-desktop-to-your-browser-or-chat-client) and sends each gesture in a single HTTPS batch. The tested image reported WebRTC disabled. The viewer uses JPEG frames over the local socket.

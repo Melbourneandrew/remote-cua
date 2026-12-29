@@ -231,3 +231,4 @@ export async function openSession(
   }
   return { send, proposals: proposals(), close };
 }
+export * from "./provider.js";

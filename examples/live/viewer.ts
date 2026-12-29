@@ -1,3 +1,4 @@
+import { meter } from "./meter.js";
 import { bindCursor } from "@remote-cua/browser";
 import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
@@ -6,6 +7,9 @@ const surface = document.querySelector("main")!,
   button = document.querySelector("button")!,
   input = document.querySelector("input")!,
   output = document.querySelector("output")!;
+const heard = document.getElementById("heard")!,
+  form = document.querySelector("form")!;
+const waveform = meter(document.getElementById("bars")!);
 const socket = new WebSocket("ws://" + location.host + "/session");
 let cursor: ReturnType<typeof bindCursor> | undefined,
   peer: RTCPeerConnection | undefined,
@@ -22,6 +26,9 @@ function send(type: Message, data?: unknown) {
 }
 function mute() {
   generation++;
+  form.classList.remove("active");
+  waveform.stop();
+  button.setAttribute("aria-label", "Voice commands");
   stream?.getTracks().forEach((t) => t.stop());
   stream = undefined;
   void audio?.close();
@@ -125,8 +132,12 @@ socket.onmessage = ({ data: raw }) => {
     case Message.MicOff:
       mute();
       break;
+    case Message.Heard:
+      heard.textContent = data ? "“" + data + "”" : "";
+      break;
     case Message.Status:
-      output.value = data;
+      output.value =
+        data === "Listening" ? "Speak a command · Esc to stop" : data;
       break;
   }
 };
@@ -157,6 +168,8 @@ button.onclick = async () => {
     return;
   }
   const id = ++generation;
+  heard.textContent = "";
+  output.value = "Starting microphone…";
   try {
     const source = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (id !== generation) {
@@ -165,10 +178,13 @@ button.onclick = async () => {
     }
     stream = source;
     audio = new AudioContext({ sampleRate: 16000 });
+    await audio.resume();
     await audio.audioWorklet.addModule("/pcm.js");
     if (generation !== id) return;
     const node = new AudioWorkletNode(audio, "capture");
     node.port.onmessage = (e) => {
+      if (id !== generation) return;
+      waveform.update(e.data);
       if (
         id === generation &&
         socket.readyState === 1 &&
@@ -179,8 +195,15 @@ button.onclick = async () => {
     send(Message.Listen);
     audio.createMediaStreamSource(source).connect(node);
     node.connect(audio.destination);
+    source.getAudioTracks()[0].onended = () => {
+      if (id === generation) cursor?.stop();
+    };
     button.setAttribute("aria-pressed", "true");
+    button.setAttribute("aria-label", "Stop listening");
+    form.classList.add("active");
+    waveform.start();
   } catch {
+    if (id !== generation) return;
     mute();
     output.value = "Microphone unavailable";
   }

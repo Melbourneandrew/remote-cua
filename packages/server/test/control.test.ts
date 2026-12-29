@@ -98,3 +98,41 @@ test("drag requires two valid predictions on the same frame", async () => {
   assert.equal(i, 2);
   assert.equal(result, null);
 });
+test("voice phrasing resolves to the same action and reports distinct failures", async () => {
+  const frames = source();
+  const screen = await frames.read();
+  const seen: string[] = [];
+  const p = {
+    async predict(s: string) {
+      seen.push(s);
+      return at;
+    },
+  };
+  for (const text of [
+    "Can you please click on the date filter?",
+    "Open the date filter, please.",
+    "Okay, select the date filter!",
+  ]) {
+    assert.deepEqual(
+      await resolveCommand(text, screen, new AbortController().signal, p),
+      { kind: ActionKind.Click, at },
+    );
+  }
+  assert.deepEqual(seen, Array(3).fill("Click the date filter."));
+  const noVision = controller(frames, async () => assert.fail());
+  assert.equal(await noVision.run("Click date filter"), Delivery.NoVision);
+  const missing = controller(frames, async () => assert.fail(), {
+    async predict() {
+      return null;
+    },
+  });
+  assert.equal(await missing.run("Click absent"), Delivery.NoTarget);
+  assert.equal(
+    await missing.run("Could you not click that?"),
+    Delivery.Rejected,
+  );
+  assert.equal(
+    await missing.run("Click date filter then click last week"),
+    Delivery.Rejected,
+  );
+});

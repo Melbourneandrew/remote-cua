@@ -18,3 +18,33 @@ description: The SDK lives in one pnpm workspace. Each optional provider has its
 These are workspace packages. Public npm releases are pending. A path like `@remote-cua/sandboxes/vercel` would be a subpath of a shared package. Separate package names keep provider dependencies optional.
 
 [Read the architecture decisions](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/architecture.md)
+
+## Add a sandbox provider
+
+Keep the vendor SDK in its own workspace. The adapter describes how to recognize a handle, allocate compute and stop it. The host defines how to start the desktop on that machine.
+
+```ts
+import { createComputer, defineSandbox, withSetup } from "remote-cua"
+
+const sandbox = defineSandbox<Machine>({
+  accepts: (value): value is Machine => value instanceof Machine,
+  create: signal => vendor.start({ signal }),
+  destroy: async machine => { await machine.stop() },
+})
+
+const desktop = withSetup(sandbox(existing), async (machine, signal, defer) => {
+  const relay = await startRelay(machine, signal)
+  defer(() => relay.stop())
+  return relay.endpoint
+})
+const computer = await createComputer({ sandbox: desktop })
+try {
+  await serve(computer.desktop)
+} finally {
+  await computer.close()
+}
+```
+
+Replace the example machine, vendor and relay functions with your implementation. Use `sandbox()` to own a new machine or `sandbox(existing)` to borrow one. Register cleanup immediately after each successful step. Cleanup runs in reverse order on startup failure, cancellation during setup or close. Only owned machines are destroyed. Keep the returned endpoint and relay credentials on the host.
+
+See the [Docker and Vercel implementations](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/live/provider.ts) and [provider tests](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/core/test/sandbox.test.ts).

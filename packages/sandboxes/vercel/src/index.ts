@@ -1,22 +1,17 @@
 import { Sandbox } from "@vercel/sandbox";
-import type { Sandbox as Lease } from "remote-cua";
+import { defineSandbox } from "remote-cua";
 
-// A compute lease only. The caller configures the image and relay separately.
-export function vercel(...args: [] | [Sandbox]): Lease<Sandbox> {
-  if (args.length && typeof args[0]?.runCommand !== "function")
-    throw new TypeError("Expected an existing Vercel Sandbox");
-  return {
-    async acquire(signal) {
-      signal.throwIfAborted();
-      const desktop = args.length
-        ? args[0]
-        : await Sandbox.create({ timeout: 300_000, signal });
-      return {
-        desktop,
-        async release() {
-          if (!args.length) await desktop.stop();
-        },
-      };
+export function vercelProvider(
+  options: Parameters<typeof Sandbox.create>[0] = {},
+) {
+  return defineSandbox<Sandbox>({
+    accepts: (v): v is Sandbox =>
+      typeof (v as Sandbox)?.runCommand === "function",
+    create: (signal) =>
+      Sandbox.create({ timeout: 300_000, ...options, signal }),
+    async destroy(machine) {
+      await machine.stop();
     },
-  };
+  });
 }
+export const vercel = vercelProvider();
