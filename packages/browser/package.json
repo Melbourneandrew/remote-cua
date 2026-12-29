@@ -1,0 +1,9 @@
+{
+  "name": "@remote-cua/browser",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "remote-cua": "workspace:*"
+  },
+  "exports": "./src/index.ts"
+}

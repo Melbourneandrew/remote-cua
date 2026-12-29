@@ -1,0 +1,17 @@
+node_modules/
+.env*
+!.env.example
+dist/
+__pycache__/
+.venv/
+
+.next/
+out/
+.eve/
+.vercel/
+.wrangler/
+*.jsonl
+!evals/grounding/*.jsonl
+
+.output/
+*.tsbuildinfo

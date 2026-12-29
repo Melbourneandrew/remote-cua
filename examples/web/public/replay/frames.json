@@ -1,0 +1,22 @@
+[
+  {
+    "command": "Click the date filter.",
+    "x": 0.5,
+    "y": 0.472
+  },
+  {
+    "command": "Click last month",
+    "x": 0.766,
+    "y": 0.472
+  },
+  {
+    "command": "Click Europe.",
+    "x": 0.234,
+    "y": 0.473
+  },
+  {
+    "command": "Click by revenue.",
+    "x": 0.5,
+    "y": 0.472
+  }
+]

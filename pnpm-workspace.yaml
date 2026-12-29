@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - packages/models/*
+  - packages/sandboxes/*
+  - examples/*
+  - docs
+  - evals
+  - experiments/desktop

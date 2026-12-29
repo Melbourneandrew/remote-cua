@@ -1,0 +1,10 @@
+{
+  "name": "@remote-cua/vercel-sandbox",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "remote-cua": "workspace:*",
+    "@vercel/sandbox": "5.4.1"
+  },
+  "exports": "./src/index.ts"
+}

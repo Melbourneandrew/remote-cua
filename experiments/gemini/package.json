@@ -1,0 +1,20 @@
+{
+  "name": "remote-cua-gemini-probe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --ignoreConfig probe.ts bench.ts --module nodenext --target es2024 --strict --types node --skipLibCheck --outDir dist",
+    "test": "npm run build && node dist/probe.js",
+    "live": "npm run build && node dist/probe.js --live",
+    "simulate": "npm run build && node dist/probe.js --simulate"
+  },
+  "dependencies": {
+    "@google/genai": "3.12.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "7.1.2"
+  }
+}

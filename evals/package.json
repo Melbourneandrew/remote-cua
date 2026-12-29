@@ -1,0 +1,10 @@
+{
+  "name": "@remote-cua/evals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "remote-cua": "workspace:*",
+    "@remote-cua/cerebras": "workspace:*",
+    "@remote-cua/vercel-gateway": "workspace:*"
+  }
+}

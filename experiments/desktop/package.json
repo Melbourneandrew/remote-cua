@@ -1,0 +1,12 @@
+{
+  "name": "@remote-cua/desktop",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "remote-cua": "workspace:*",
+    "screen-relay": "0.2.0",
+    "@remote-cua/cerebras": "workspace:*",
+    "@remote-cua/vercel-gateway": "workspace:*",
+    "@remote-cua/browser": "workspace:*"
+  }
+}

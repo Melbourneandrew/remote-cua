@@ -1,0 +1,15 @@
+{
+  "name": "remote-cua-workspace",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "test": "tsc --noEmit && node scripts/domains.mjs && tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts",
+    "dev": "pnpm --filter @remote-cua/web dev"
+  },
+  "devDependencies": {
+    "@types/json-schema": "^7.0.15",
+    "@types/node": "22",
+    "tsx": "4",
+    "typescript": "5.9"
+  }
+}
