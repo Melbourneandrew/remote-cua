@@ -1,0 +1,77 @@
+{"arm":"low","rep":1,"n":0,"connect":585,"target":[180,750],"reply":[180,750],"hit":true,"extras":0,"clip":6813,"voice":7647,"call":10026,"post":3213,"lastPacket":3226,"ack":1}
+{"arm":"sdk","rep":1,"n":0,"connect":798,"target":[180,750],"reply":[180,750],"hit":true,"extras":0,"clip":6813,"voice":7555,"call":10849,"post":4036,"lastPacket":4048,"ack":1}
+{"arm":"chain","rep":0,"n":0,"connect":685,"target":[700,300],"reply":[700,300],"hit":true,"extras":0,"clip":6813,"voice":7751,"call":11500,"post":4687,"lastPacket":4700,"ack":1}
+{"arm":"base","rep":1,"n":0,"connect":677,"target":[180,750],"reply":[180,750],"hit":true,"extras":0,"clip":6813,"voice":7726,"call":11628,"post":4815,"lastPacket":4826,"ack":0}
+{"arm":"audio","rep":1,"n":0,"connect":503,"target":[700,300],"reply":[700,300],"hit":true,"extras":0,"clip":6453,"voice":7227,"call":9983,"post":3530,"lastPacket":3582,"ack":0}
+{"arm":"given","rep":1,"n":0,"connect":562,"target":[700,300],"reply":[700,300],"hit":true,"extras":0,"clip":6453,"voice":7278,"call":9965,"post":3512,"lastPacket":3564,"ack":1}
+{"arm":"chain","rep":0,"n":1,"connect":685,"target":[180,750],"reply":null,"hit":false,"extras":0,"clip":6813,"voice":36,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"noReceipt","rep":1,"n":0,"connect":614,"target":[180,750],"reply":null,"hit":false,"extras":0,"clip":4294,"voice":5106,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"turn","rep":1,"target":[180,750],"reply":[179,753],"hit":true,"post":2144,"extras":0}
+{"arm":"turn","rep":2,"target":[825,655],"reply":[825,655],"hit":true,"post":2359,"extras":0}
+{"arm":"turn","rep":3,"target":[365,155],"reply":[364,154],"hit":true,"post":1946,"extras":0}
+{"arm":"name","rep":1,"n":0,"connect":521,"target":[180,750],"reply":[180,750],"hit":true,"extras":0,"clip":6442,"voice":7409,"call":9509,"post":3067,"lastPacket":3108,"ack":1}
+{"arm":"schema","rep":1,"n":0,"connect":512,"target":[180,750],"reply":[180,750],"hit":true,"extras":0,"clip":6813,"voice":7651,"call":11168,"post":4355,"lastPacket":4367,"ack":0}
+{"arm":"turn","rep":4,"target":[410,565],"reply":[409,565],"hit":true,"post":1821,"extras":0}
+{"arm":"chain","rep":0,"n":2,"connect":685,"target":[825,655],"reply":[180,750],"hit":false,"extras":0,"clip":6813,"voice":null,"call":1128,"post":-5685,"lastPacket":-5672,"ack":1}
+{"arm":"turn","rep":5,"target":[175,265],"reply":[175,264],"hit":true,"post":1821,"extras":0}
+{"arm":"turn","rep":6,"target":[690,825],"reply":[689,824],"hit":true,"post":1776,"extras":0}
+{"arm":"turn","rep":7,"target":[380,810],"reply":[379,807],"hit":true,"post":1494,"extras":0}
+{"arm":"turn","rep":8,"target":[840,170],"reply":[839,169],"hit":true,"post":1681,"extras":0}
+{"arm":"silent","rep":1,"n":0,"connect":611,"target":[180,750],"reply":[181,750],"hit":true,"extras":0,"clip":6813,"voice":7462,"call":10431,"post":3618,"lastPacket":3630,"ack":1}
+{"arm":"turn","rep":9,"target":[590,395],"reply":[590,396],"hit":true,"post":1590,"extras":0}
+{"arm":"turn","rep":0,"target":[700,300],"reply":[700,300],"hit":true,"post":1814,"extras":0}
+{"arm":"chain","rep":0,"n":3,"connect":685,"target":[365,155],"reply":[825,655],"hit":false,"extras":0,"clip":6813,"voice":83,"call":3012,"post":-3801,"lastPacket":-3789,"ack":0}
+{"arm":"sdk","rep":2,"n":0,"connect":746,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6813,"voice":7701,"call":10402,"post":3589,"lastPacket":3600,"ack":0}
+{"arm":"base","rep":2,"n":0,"connect":667,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6813,"voice":7713,"call":10342,"post":3529,"lastPacket":3541,"ack":1}
+{"arm":"chain","rep":0,"n":4,"connect":685,"target":[410,565],"reply":[365,155],"hit":false,"extras":0,"clip":6813,"voice":19,"call":1412,"post":-5401,"lastPacket":-5389,"ack":0}
+{"arm":"low","rep":2,"n":0,"connect":539,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6813,"voice":7498,"call":10259,"post":3446,"lastPacket":3459,"ack":0}
+{"arm":"audio","rep":2,"n":0,"connect":493,"target":[700,300],"reply":[700,300],"hit":true,"extras":0,"clip":6453,"voice":7254,"call":9460,"post":3007,"lastPacket":3059,"ack":0}
+{"arm":"given","rep":2,"n":0,"connect":805,"target":[700,300],"reply":[700,300],"hit":true,"extras":0,"clip":6453,"voice":7295,"call":11016,"post":4563,"lastPacket":4615,"ack":0}
+{"arm":"natural","rep":1,"target":[180,750],"reply":[179,748],"hit":true,"post":1203,"extras":0}
+{"arm":"chain","rep":0,"n":5,"connect":685,"target":[175,265],"reply":[410,565],"hit":false,"extras":0,"clip":6813,"voice":27,"call":6150,"post":-663,"lastPacket":-651,"ack":0}
+{"arm":"natural","rep":2,"target":[825,655],"reply":[825,655],"hit":true,"post":1002,"extras":0}
+{"arm":"natural","rep":3,"target":[365,155],"reply":[363,150],"hit":true,"post":2068,"extras":0}
+{"arm":"natural","rep":4,"target":[410,565],"reply":[409,565],"hit":true,"post":1239,"extras":0}
+{"arm":"natural","rep":5,"target":[175,265],"reply":[175,263],"hit":true,"post":1375,"extras":0}
+{"arm":"natural","rep":6,"target":[690,825],"reply":[688,688],"hit":false,"post":1624,"extras":0}
+{"arm":"silent","rep":2,"n":0,"connect":626,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6813,"voice":328,"call":11499,"post":4686,"lastPacket":4697,"ack":1}
+{"arm":"natural","rep":7,"target":[380,810],"reply":[379,809],"hit":true,"post":1747,"extras":0}
+{"arm":"natural","rep":8,"target":[840,170],"reply":null,"hit":false,"post":1094,"extras":0}
+{"arm":"chain","rep":0,"n":6,"connect":685,"target":[690,825],"reply":[175,265],"hit":false,"extras":0,"clip":6813,"voice":106,"call":6646,"post":-167,"lastPacket":-155,"ack":1}
+{"arm":"natural","rep":9,"target":[590,395],"reply":[589,394],"hit":true,"post":1085,"extras":0}
+{"arm":"name","rep":2,"n":0,"connect":630,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6442,"voice":7343,"call":10449,"post":4007,"lastPacket":4048,"ack":2}
+{"arm":"natural","rep":0,"target":[700,300],"reply":[700,299],"hit":true,"post":1732,"extras":0}
+{"arm":"schema","rep":2,"n":0,"connect":580,"target":[825,655],"reply":[825,655],"hit":true,"extras":0,"clip":6813,"voice":7707,"call":10572,"post":3759,"lastPacket":3772,"ack":0}
+{"arm":"base","rep":3,"n":0,"connect":627,"target":[365,155],"reply":[365,155],"hit":true,"extras":0,"clip":6813,"voice":7732,"call":10873,"post":4060,"lastPacket":4072,"ack":1}
+{"arm":"blank","rep":1,"target":[180,750],"reply":[179,750],"hit":true,"post":1955,"extras":0}
+{"arm":"blank","rep":2,"target":[825,655],"reply":[825,653],"hit":true,"post":1002,"extras":0}
+{"arm":"blank","rep":3,"target":[365,155],"reply":null,"hit":false,"post":1505,"extras":0}
+{"arm":"chain","rep":0,"n":7,"connect":685,"target":[380,810],"reply":[690,825],"hit":false,"extras":0,"clip":6813,"voice":28,"call":5081,"post":-1732,"lastPacket":-1721,"ack":0}
+{"arm":"quiet","rep":1,"n":0,"connect":525,"target":[180,750],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2075,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"noReceipt","rep":3,"n":0,"connect":550,"target":[365,155],"reply":null,"hit":false,"extras":0,"clip":4294,"voice":5190,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"quietLow","rep":1,"n":0,"connect":651,"target":[180,750],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2243,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"chain","rep":0,"n":8,"connect":685,"target":[840,170],"reply":[380,810],"hit":false,"extras":0,"clip":6813,"voice":84,"call":2245,"post":-4568,"lastPacket":-4557,"ack":1}
+{"arm":"noReceipt","rep":2,"n":0,"connect":513,"target":[825,655],"reply":null,"hit":false,"extras":0,"clip":4294,"voice":5104,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"low","rep":3,"n":0,"connect":731,"target":[365,155],"reply":[365,155],"hit":true,"extras":0,"clip":6813,"voice":7487,"call":9959,"post":3146,"lastPacket":3159,"ack":0}
+{"arm":"chain","rep":0,"n":9,"connect":685,"target":[590,395],"reply":[840,170],"hit":false,"extras":0,"clip":6813,"voice":157,"call":2109,"post":-4704,"lastPacket":-33299,"ack":0}
+{"arm":"quietLow","rep":2,"n":0,"connect":477,"target":[825,655],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2282,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"quiet","rep":2,"n":0,"connect":606,"target":[825,655],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2319,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"sdk","rep":3,"n":0,"connect":1004,"target":[365,155],"reply":null,"hit":false,"extras":0,"clip":6813,"voice":7620,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"json","rep":0,"target":[700,300],"reply":[700,300],"hit":true,"transcript":"press the green square","post":1360}
+{"arm":"json","rep":1,"target":[180,750],"reply":[179,748],"hit":true,"transcript":"click on this square","post":1348}
+{"arm":"stop","rep":1,"target":[180,750],"reply":null,"hit":true,"transcript":"Don't click anything.","post":1068}
+{"arm":"absent","rep":1,"target":[180,750],"reply":[178,750],"hit":false,"transcript":"click the green square","post":1605}
+{"arm":"json","rep":2,"target":[825,655],"reply":[824,652],"hit":true,"transcript":"Click the green square.","post":1209}
+{"arm":"json","rep":3,"target":[365,155],"reply":[365,152],"hit":true,"transcript":"Click the green square","post":1197}
+{"arm":"stop","rep":2,"target":[825,655],"reply":null,"hit":true,"transcript":"Don't click anything.","post":1559}
+{"arm":"absent","rep":2,"target":[825,655],"reply":[825,655],"hit":false,"transcript":"Click the green square.","post":1161}
+{"arm":"json","rep":4,"target":[410,565],"reply":[410,565],"hit":true,"transcript":"click the green square","post":1744}
+{"arm":"json","rep":5,"target":[175,265],"reply":[175,263],"hit":true,"transcript":"Click the green square.","post":1588}
+{"arm":"quietLow","rep":3,"n":0,"connect":791,"target":[365,155],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2260,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"quiet","rep":3,"n":0,"connect":1030,"target":[365,155],"reply":null,"hit":false,"extras":0,"clip":1333,"voice":2142,"call":null,"post":null,"lastPacket":null,"ack":null}
+{"arm":"json","rep":6,"target":[690,825],"reply":[688,823],"hit":true,"transcript":"Click the green square.","post":1218}
+{"arm":"stop","rep":3,"target":[365,155],"reply":null,"hit":true,"transcript":"don't click anywhere, don't click anything.","post":1037}
+{"arm":"absent","rep":3,"target":[365,155],"reply":[361,144],"hit":false,"transcript":"Click the green square.","post":1047}
+{"arm":"json","rep":7,"target":[380,810],"reply":[379,808],"hit":true,"transcript":"please click the green square","post":2186}
+{"arm":"json","rep":8,"target":[840,170],"reply":[839,169],"hit":true,"transcript":"please click the green square","post":2377}
+{"arm":"json","rep":9,"target":[590,395],"reply":[590,395],"hit":true,"transcript":"click the green square","post":970}

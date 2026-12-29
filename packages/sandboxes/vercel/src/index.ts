@@ -8,8 +8,15 @@ export function vercel(...args: [] | [Sandbox]): Lease<Sandbox> {
   return {
     async acquire(signal) {
       signal.throwIfAborted();
-      const desktop = args.length ? args[0] : await Sandbox.create({timeout: 300_000, signal});
-      return {desktop, async release() { if(!args.length) await desktop.stop(); }};
-    }
+      const desktop = args.length
+        ? args[0]
+        : await Sandbox.create({ timeout: 300_000, signal });
+      return {
+        desktop,
+        async release() {
+          if (!args.length) await desktop.stop();
+        },
+      };
+    },
   };
 }

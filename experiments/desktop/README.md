@@ -14,7 +14,7 @@ node --import tsx experiments/desktop/run.ts
 docker rm -f rcua-experiment
 ```
 
-Use --text to skip STT. Use --record on a fresh fixture to replace the public replay. The test rejects changed pixels before dispatch, checks application state after every click and pauses between commands to respect rate limits. It has no production consent or authorization layer. Restart the fixture for a fresh run.
+Use --replay on a fresh fixture to repeat the four recorded clicks offline with no model calls, keys or macOS dependency. Use --text to skip STT. Use --record on a fresh fixture to replace the public replay. The test rejects changed pixels before dispatch, checks application state after every click and pauses between commands to respect rate limits. It has no production consent or authorization layer. Restart the fixture for a fresh run.
 
 | Spoken command | Vision ms, run 1 | Vision ms, recorded run |
 | --- | ---: | ---: |

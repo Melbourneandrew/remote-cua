@@ -23,7 +23,14 @@ function bindCursor(surface, pointer2, width, height, interrupt) {
   clear();
   function paint() {
     if (!latest || !surface.clientWidth || !surface.clientHeight) return;
-    const { left, top } = project(latest.x, latest.y, width, height, surface.clientWidth, surface.clientHeight);
+    const { left, top } = project(
+      latest.x,
+      latest.y,
+      width,
+      height,
+      surface.clientWidth,
+      surface.clientHeight
+    );
     pointer2.style.transform = `translate(${left}px,${top}px)`;
     pointer2.hidden = false;
   }
@@ -47,7 +54,8 @@ function bindCursor(surface, pointer2, width, height, interrupt) {
       active = true;
     },
     update(sample) {
-      if (!active || epoch2 !== sample.epoch || !Number.isSafeInteger(sample.sequence) || sample.sequence <= (latest?.sequence ?? -1)) return;
+      if (!active || epoch2 !== sample.epoch || !Number.isSafeInteger(sample.sequence) || sample.sequence <= (latest?.sequence ?? -1))
+        return;
       project(sample.x, sample.y, width, height, 1, 1);
       latest = { ...sample };
       paint();

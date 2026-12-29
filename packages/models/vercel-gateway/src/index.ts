@@ -80,7 +80,9 @@ export function gatewaySession({
       let writer!: ReadableStreamDefaultController<Uint8Array>;
       const audio = new ReadableStream<Uint8Array>(
         {
-          cancel() { closed = true; },
+          cancel() {
+            closed = true;
+          },
           start(c) {
             writer = c;
           },

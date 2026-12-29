@@ -32,4 +32,4 @@ Call session.send with timestamped inputs and consume session.proposals concurre
 
 ## Testing
 
-Run pnpm test and pnpm exec tsx evals/grounding/points.ts. The second command checks synthetic JPEG generation and scoring locally with ffmpeg. With an authorized free-credit account, a server-side CEREBRAS_API_KEY and a verified free quota, appending --live sends at most three synthetic requests. The harness cannot check the billing tier. It never controls a desktop. Actual latency, negative controls and model availability still need live verification.
+Run pnpm test and pnpm exec tsx evals/grounding/points.ts. The second command checks synthetic JPEG generation and scoring locally with ffmpeg. With an authorized free-credit account, a server-side CEREBRAS_API_KEY and a verified free quota, appending --live sends at most three synthetic requests. The harness cannot check the billing tier. It never controls a desktop. See [live results](vercel-precedents.md) and the separate [desktop test](../experiments/desktop).
