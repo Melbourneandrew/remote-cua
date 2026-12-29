@@ -8,7 +8,7 @@
   --surface: #141414;
   --accent: #fff;
   --selected: #242424;
-  --mono: var(--geist-mono), monospace;
+  --mono: var(--font-geist-mono, ui-monospace), monospace;
   --header: 60px;
   scroll-padding-top: calc(var(--header) + 28px);
 }
@@ -20,7 +20,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font:
-    15px/1.68 var(--geist-sans),
+    15px/1.68 var(--font-geist-sans, system-ui),
     sans-serif;
 }
 a {
@@ -284,7 +284,7 @@ code {
 }
 .toolbar button {
   font:
-    500 13px var(--geist-sans),
+    500 13px var(--font-geist-sans, system-ui),
     sans-serif;
   gap: 6px;
   padding: 6px;
