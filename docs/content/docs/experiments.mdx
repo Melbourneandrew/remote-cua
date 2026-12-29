@@ -1,0 +1,23 @@
+---
+title: Experiments
+description: Reproduce the desktop tests and distinguish model latency from time to visible action.
+---
+
+## End-to-end check
+
+Start a fresh [live desktop](/) and leave the browser disconnected. Run the following in another terminal.
+
+```bash
+cd examples/live
+pnpm exec tsx check.ts
+```
+
+Append `--voice` on macOS with FFmpeg and provider keys to synthesize the first command. The check validates application state after input. Remaining actions use deterministic commands and coordinates.
+
+## Grounding
+
+Two earlier [voice trials](https://github.com/Melbourneandrew/remote-cua/tree/main/experiments/desktop) completed eight clicks on large targets. Visual prediction took 477–626 ms. This excludes speech, dispatch and repaint. Each click had a separate instruction.
+
+## Reproduce offline
+
+Run `pnpm test` with FFmpeg installed. The [grounding suite](https://github.com/Melbourneandrew/remote-cua/tree/main/evals/grounding) scores logged decisions against decoded JPEG pixels. The [Gemini probes](https://github.com/Melbourneandrew/remote-cua/tree/main/experiments/gemini) examine native audiovisual timing separately.

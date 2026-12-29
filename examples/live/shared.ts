@@ -1,0 +1,15 @@
+export enum Message {
+  Ready,
+  Command,
+  Point,
+  Stop,
+  Manual,
+  Listen,
+  Status,
+  Offer,
+  Answer,
+  Playing,
+  Fallback,
+  MicOff,
+  Reset,
+}

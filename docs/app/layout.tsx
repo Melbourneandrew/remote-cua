@@ -1,45 +1,33 @@
+import { GeistSans as sans } from "geist/font/sans";
+import { GeistMono as mono } from "geist/font/mono";
 import "./style.css";
-import { RootProvider } from "fumadocs-ui/provider/next";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import type { ReactNode } from "react";
-export const metadata = { title: "remote-cua · Desktop control" };
-const repo = "https://github.com/Melbourneandrew/remote-cua";
-export default function Layout({ children }: { children: ReactNode }) {
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import Search from "./search";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
-        <RootProvider search={{ enabled: false }}>
-          <DocsLayout
-            nav={{ title: "remote-cua" }}
-            githubUrl={repo}
-            tree={{
-              name: "Guide",
-              children: [
-                { type: "page", name: "Start here", url: "/" },
-                {
-                  type: "page",
-                  name: "Desktop replay ↗",
-                  url: (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/replay/",
-                  external: true,
-                },
-                {
-                  type: "page",
-                  name: "Provider experiments ↗",
-                  url: repo + "/blob/main/docs/vercel-precedents.md",
-                  external: true,
-                },
-                {
-                  type: "page",
-                  name: "Examples ↗",
-                  url: repo + "/tree/main/examples",
-                  external: true,
-                },
-              ],
-            }}
-          >
-            {children}
-          </DocsLayout>
-        </RootProvider>
+        <a className="skip" href="#content">
+          Skip to content
+        </a>
+        <header>
+          <div>
+            <Link href="/" className="brand">
+              remote-cua
+            </Link>
+            <Search />
+            <a
+              className="repo"
+              href="https://github.com/Melbourneandrew/remote-cua"
+              aria-label="GitHub repository"
+            >
+              GitHub <ArrowUpRight size={15} />
+            </a>
+          </div>
+        </header>
+        {children}
       </body>
     </html>
   );

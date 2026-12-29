@@ -92,7 +92,7 @@ async function listen(text: string, frame: number) {
 }
 const record = process.argv.includes("--record");
 const frames = [];
-const output = "examples/web/public/replay/";
+const output = "experiments/cursor/fixture/";
 assert(!(replay && record));
 const recorded = replay
   ? JSON.parse(readFileSync(output + "frames.json", "utf8"))

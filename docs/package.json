@@ -8,13 +8,15 @@
     "next": "16",
     "react": "19",
     "react-dom": "19",
-    "fumadocs-ui": "16",
-    "fumadocs-core": "16",
-    "tailwindcss": "4",
-    "@tailwindcss/postcss": "4",
+    "fumadocs-core": "17.0.1",
     "@types/react": "19",
     "@types/react-dom": "19",
     "typescript": "5.9",
-    "@types/node": "22"
-  }
+    "@types/node": "22",
+    "fumadocs-mdx": "16.1.4",
+    "lucide-react": "1.93.0",
+    "@types/mdx": "2",
+    "geist": "1.5.1"
+  },
+  "type": "module"
 }

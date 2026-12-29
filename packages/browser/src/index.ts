@@ -46,6 +46,7 @@ export function bindCursor(
   surface.addEventListener("pointerdown", stop);
   window.addEventListener("keydown", escape);
   return {
+    stop,
     resume(next: number) {
       if (!Number.isSafeInteger(next) || next <= epoch) return;
       clear();

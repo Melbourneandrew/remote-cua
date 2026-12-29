@@ -29,7 +29,6 @@ jobs:
       - run: pnpm --filter @remote-cua/docs build
         env:
           NEXT_PUBLIC_BASE_PATH: /remote-cua
-      - run: cp -R examples/web/public/replay docs/out/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/out

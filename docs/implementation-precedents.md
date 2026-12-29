@@ -1,4 +1,4 @@
-> Historical notes. The [current design](../README.md) supersedes the split voice and vision proposal below.
+> Historical notes. The [current design](architecture.md) supersedes the split voice and vision proposal below.
 
 # Voice-guided computer use in one sandbox
 

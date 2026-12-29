@@ -1,3 +1,5 @@
+> Design notes and historical experiments. See [current architecture](architecture.md) for implementation status.
+
 # Can a live model act again when the screen changes?
 
 **Test Gemini Live Duplex 1 first.** Its public interface accepts continuous audio and screen frames and emits custom function calls within one interaction. The open question is whether a visual change alone reliably elicits the *next correct action*. A session that keeps talking while a planner works can look identical to the user. For this experiment the application must run no separate planner, grounding model, verifier model, scheduled response requests or synthetic user turns. Provider-internal reasoning is allowed and should be disclosed.

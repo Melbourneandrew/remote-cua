@@ -1,3 +1,5 @@
+> Design notes and historical experiments. See [current architecture](architecture.md) for implementation status.
+
 # A silent session on Vercel
 
 Start with one trusted session per desktop. The standalone demo creates the sandbox. Factory supplies a lease for an existing one. Both hosts authenticate the user, subscribe to proposals, validate and dispatch input, and release their own leases. The browser watches screen-relay directly. Keep keys, the microphone and desktop video out of the sandbox's agent process. The sandbox still hosts the display being captured.

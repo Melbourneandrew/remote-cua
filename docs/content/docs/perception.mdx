@@ -1,0 +1,18 @@
+---
+title: Screen and speech
+description: Video for the viewer and frames for inference follow separate paths.
+---
+
+## Viewer transport
+
+The browser negotiates receive-only WebRTC when [screen-relay](https://github.com/vercel-labs/screen-relay) reports support. The host submits the offer with view-only access. The supplied Docker build reports RTC disabled, so the viewer receives JPEG frames over a local WebSocket. Slow viewers skip frames.
+
+## Model frames
+
+The controller samples the guest directly while listening. Identical JPEGs share a revision. Only one capture runs at once. On a final transcript the server looks up the target on that revision and captures again before dispatch. A changed image cancels the action.
+
+## Timing
+
+[LiveKit turn handling](https://docs.livekit.io/reference/agents/turn-handling-options/) motivates starting work during speech. We prepare pixels early and wait for a final transcript to authorize prediction. This avoids executing a half-spoken request. Changing screens, including blinking text carets, may require a retry.
+
+[Skydive](https://openai.com/index/meet-skydive/) motivates the independent audiovisual interface. The local host currently uses a separate speech recognizer and predictor.

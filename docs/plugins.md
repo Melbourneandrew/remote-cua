@@ -1,3 +1,5 @@
+> Design notes and historical experiments. See [current architecture](architecture.md) for implementation status.
+
 # Optional providers for remote-cua
 
 **Recommendation** — Let applications import only the providers they use. A sandbox factory describes how to reach a desktop. The origin of the sandbox determines who may stop it. Keep that decision independent of which realtime model is listening.

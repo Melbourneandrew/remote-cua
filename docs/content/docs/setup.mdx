@@ -1,0 +1,18 @@
+---
+title: Model setup
+description: Choose where speech and screenshots go. Keep credentials in the host process.
+---
+
+## Speech
+
+Set `AI_GATEWAY_API_KEY` in the shell that launches the live example. [Grok STT through Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/speech-to-text) receives 16 kHz mono PCM from the microphone after you opt in.
+
+## Vision
+
+With the Gateway key alone, the host routes screenshots to Inkling 2 Small through Gateway. Set `CEREBRAS_API_KEY` to send visual commands directly to Cerebras instead. A Cerebras key alone enables visual text commands without speech.
+
+Both paths can incur charges. Use your own provider limits. Never set browser-visible environment variables for secrets.
+
+## Native interaction
+
+The core Duplex contract accepts audio, frames and action receipts independently. A future Interaction adapter can use it without waiting for transcription. The live example currently uses transcription and vision.

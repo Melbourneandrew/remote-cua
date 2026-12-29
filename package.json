@@ -4,7 +4,8 @@
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "test": "tsc --noEmit && node scripts/domains.mjs && tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts",
-    "dev": "pnpm --filter @remote-cua/web dev"
+    "dev": "pnpm --filter @remote-cua/web dev",
+    "live": "pnpm --filter @remote-cua/live dev"
   },
   "devDependencies": {
     "@types/json-schema": "^7.0.15",

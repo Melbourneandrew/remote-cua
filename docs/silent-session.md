@@ -1,3 +1,5 @@
+> Design notes and historical experiments. See [current architecture](architecture.md) for implementation status.
+
 # One silent desktop session, two provider paths
 
 Both the standalone web example and Factory can use the same server controller. The browser receives screen-relay video directly and sends microphone packets to the host. The guest sees desktop input only. Keep provider credentials on the server.

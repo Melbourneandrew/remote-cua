@@ -1,0 +1,20 @@
+---
+title: Packages
+description: The SDK lives in one pnpm workspace. Each optional provider has its own manifest.
+---
+
+## Runtime
+
+- `remote-cua` defines sessions, providers, control epochs and geometry.
+- `@remote-cua/browser` binds a cursor to the displayed content rectangle.
+- `@remote-cua/server` handles watch requests, screen revisions, commands and dispatch.
+
+## Providers
+
+- `@remote-cua/vercel-sandbox` manages compute leases.
+- `@remote-cua/vercel-gateway` provides streaming transcription and vision.
+- `@remote-cua/cerebras` provides direct vision inference.
+
+These are workspace packages. Public npm releases are pending. A path like `@remote-cua/sandboxes/vercel` would be a subpath of a shared package. Separate package names keep provider dependencies optional.
+
+[Read the architecture decisions](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/architecture.md)

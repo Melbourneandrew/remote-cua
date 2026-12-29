@@ -1,0 +1,16 @@
+---
+title: Deployment
+description: Pick a host for the viewer and keep the desktop controller in a trusted process.
+---
+
+## Web
+
+The [web example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web) includes deploy buttons for Vercel and Cloudflare. It simulates the interface. For actual remote control run the [live example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/live) locally.
+
+## Eve
+
+The [Eve example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/eve) links to the HTTPS entry point in `DESKTOP_APP_URL`. The host authenticates the user and selects their authorized desktop. Keep grants out of the model context.
+
+## Server
+
+Mount `createComputerHandler` on a POST route. Pass authorization and watch-grant callbacks. This Fetch-compatible handler can run on a Worker or in Next.js. Keep the Node relay controller separate. The examples do not provision a hosted controller.

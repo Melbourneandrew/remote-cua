@@ -1,0 +1,27 @@
+---
+title: Quickstart
+description: Control a Linux desktop from your browser. Speak a command, watch the cursor move, and interrupt with Escape.
+---
+
+## Start a desktop
+
+Install Docker, Node.js 24 and pnpm 9.15. The first launch builds a Linux image with screen-relay and a sample revenue report.
+
+```bash
+git clone https://github.com/Melbourneandrew/remote-cua.git
+cd remote-cua
+pnpm install --frozen-lockfile
+./examples/live/start.sh
+```
+
+Open [localhost on port 8744](http://127.0.0.1:8744). Keep the terminal open. Press Ctrl+C when you finish.
+
+## Try it without a key
+
+Click **Date filter**, select **Last month**, then click the account filter. Enter **Type Acme** in the command bar. Submit **Press Enter** to apply the filter. Drag the white handle or scroll over the account list.
+
+## Add voice
+
+Set a [model credential](/setup/) before launching. Select the waveform and say **Click the date filter**. When the menu opens, say **Click last month**. Press Escape to stop listening and cancel pending input.
+
+The demo uses synthetic records. Keep personal data out of the guest.

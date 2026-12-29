@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  controller,
+  ActionKind,
+  Delivery,
+  FrameSource,
+  Key,
+  resolveCommand,
+} from "../src/index.js";
+import type { Action } from "../src/index.js";
+const at = { x: 0.25, y: 0.75 };
+const source = () => new FrameSource(async () => Uint8Array.of(1));
+test("coalesces captures, preserves stable revisions and refuses obsolete targets", async () => {
+  let n = 1,
+    reads = 0;
+  const frames = new FrameSource(async () => {
+    reads++;
+    return Uint8Array.of(n);
+  });
+  await Promise.all([frames.read(), frames.read()]);
+  assert.equal(reads, 1);
+  const host = controller(frames, async () => assert.fail(), {
+    async predict() {
+      n++;
+      return at;
+    },
+  });
+  assert.equal(await host.run("Click Date filter", 1), Delivery.Changed);
+  assert.equal(await host.run("Press enter", 1), Delivery.Changed);
+});
+test("stop invalidates late predictions and blocks concurrent actions", async () => {
+  let finish!: (p: typeof at) => void;
+  const predicted = new Promise<typeof at>((resolve) => (finish = resolve));
+  const host = controller(source(), async () => assert.fail(), {
+    predict: () => predicted,
+  });
+  const run = host.run("Click Date filter");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(await host.run("Press Enter"), Delivery.Busy);
+  host.stop();
+  finish(at);
+  assert.equal(await run, Delivery.Stopped);
+});
+test("only explicit commands can request an action", async () => {
+  const actions: Action[] = [];
+  const host = controller(
+    source(),
+    async (a) => {
+      actions.push(a);
+    },
+    {
+      async predict() {
+        return at;
+      },
+    },
+  );
+  for (const s of [
+    "Move to region",
+    "Double click region",
+    "Scroll down",
+    "Press Enter",
+    "Type Acme",
+    "Drag handle to end",
+    "Click filter",
+  ])
+    assert.equal(await host.run(s), Delivery.Applied);
+  assert.deepEqual(
+    actions.map((a) => a.kind),
+    [
+      ActionKind.Move,
+      ActionKind.DoubleClick,
+      ActionKind.Scroll,
+      ActionKind.Key,
+      ActionKind.Type,
+      ActionKind.Drag,
+      ActionKind.Click,
+    ],
+  );
+  assert.deepEqual(actions[3], { kind: ActionKind.Key, key: Key.Enter });
+  for (const s of ["Do not click", "Press ctrl+q", "Type x\ny", "Run a shell"])
+    assert.equal(await host.run(s), Delivery.Rejected);
+});
+test("drag requires two valid predictions on the same frame", async () => {
+  const screen = await source().read();
+  let i = 0;
+  const result = await resolveCommand(
+    "Drag handle to end",
+    screen,
+    new AbortController().signal,
+    {
+      async predict(_, s) {
+        assert.equal(s, screen);
+        return ++i === 1 ? at : { x: 2, y: 1 };
+      },
+    },
+  );
+  assert.equal(i, 2);
+  assert.equal(result, null);
+});

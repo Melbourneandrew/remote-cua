@@ -1,0 +1,20 @@
+{
+  "name": "@remote-cua/live",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx host.ts"
+  },
+  "dependencies": {
+    "@remote-cua/server": "workspace:*",
+    "@remote-cua/cerebras": "workspace:*",
+    "@remote-cua/vercel-gateway": "workspace:*",
+    "@remote-cua/browser": "workspace:*",
+    "remote-cua": "workspace:*",
+    "screen-relay": "0.2.0",
+    "ws": "8",
+    "@types/ws": "8",
+    "esbuild": "0.28.2",
+    "sharp": "0.34.5"
+  }
+}

@@ -1,0 +1,28 @@
+---
+title: Session ownership
+description: Your application controls who can see a desktop, issue commands and end the session.
+---
+
+## Trusted host
+
+One controller outside the guest owns relay input. The local example accepts one browser from its own loopback origin and disconnects after ten minutes. Deployments need user authentication, membership checks, spending limits and an independent authorization policy.
+
+## Reuse compute
+
+```ts
+import { createComputer } from "remote-cua"
+import { vercel } from "@remote-cua/vercel-sandbox"
+
+const computer = await createComputer({ sandbox: vercel(existing) })
+try {
+  await useDesktop(computer.desktop)
+} finally {
+  await computer.close()
+}
+```
+
+Supply a running Vercel sandbox to borrow it. Leave the argument out to create a billable machine with a five-minute timeout. The lease owns compute cleanup only. Install the desktop and relay separately.
+
+## Identity
+
+[Vercel OIDC](https://vercel.com/docs/oidc) identifies the deployment. Verify access to the specific sandbox separately. Keep deployment credentials out of the guest. Use a private route or authenticated HTTPS for the controller. For outbound-only guests, scope one-use bootstrap credentials to the session and its current generation.
