@@ -194,7 +194,9 @@ button.onclick = async () => {
     send(Message.Listen);
     audio.createMediaStreamSource(source).connect(node);
     node.connect(audio.destination);
-    source.getAudioTracks()[0].onended = () => {
+    const [track] = source.getAudioTracks();
+    if (!track) throw Error("Missing microphone track");
+    track.onended = () => {
       if (id === generation) cursor?.stop();
     };
     button.setAttribute("aria-pressed", "true");

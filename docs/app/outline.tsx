@@ -13,7 +13,7 @@ export function Outline({ items }: { items: TOCItemType[] }) {
       let current = items[0]?.url;
       for (const [i, heading] of headings.entries()) {
         if (heading && heading.getBoundingClientRect().top <= 140)
-          current = items[i].url;
+          current = items[i]?.url;
       }
       if (
         window.innerHeight + window.scrollY >=

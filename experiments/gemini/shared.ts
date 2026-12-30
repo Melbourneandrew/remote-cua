@@ -27,7 +27,12 @@ export enum Tool {
 type Session = Awaited<ReturnType<GoogleGenAI["interactions"]["connect"]>>
 export async function rawConnect(
   key: string,
-  config: { api_version: string; generation_config: object },
+  config: {
+    api_version: string
+    generation_config: object
+    tools?: unknown
+    system_instruction?: unknown
+  },
 ): Promise<Transport> {
   const { api_version, ...rest } = config
   const socket = new WebSocket(
@@ -45,6 +50,7 @@ export async function rawConnect(
     queue.end()
   })
   socket.on("message", (buf) => {
+    if (!Buffer.isBuffer(buf)) return
     const body = JSON.parse(buf.toString())
     for (const e of body.events ?? [body]) {
       if (e.event_type === Wire.Ready || e.event_type === Wire.Connected)

@@ -8,10 +8,18 @@ export default defineTool({
   inputSchema: z.object({}),
   execute() {
     const configured = process.env.DESKTOP_APP_URL;
-    if (!configured) return {configured:false};
+    if (!configured) return { configured: false };
     const url = new URL(configured);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-      throw new Error("Use a public HTTPS entry point without credentials, parameters or fragments.");
-    return {url: url.href, configured:true};
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      throw new Error(
+        "Use a public HTTPS entry point without credentials, parameters or fragments.",
+      );
+    return { url: url.href, configured: true };
   },
 });

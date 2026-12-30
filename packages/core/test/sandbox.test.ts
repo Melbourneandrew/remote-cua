@@ -31,7 +31,7 @@ test("setup disposes in reverse order before destroying owned compute", async ()
 });
 test("borrowed compute survives partial setup failure", async () => {
   const log: string[] = [];
-  const sandbox = withSetup(provider(log)(9), async (_, signal, defer) => {
+  const sandbox = withSetup(provider(log)(9), async (_, _signal, defer) => {
     defer(async () => {
       log.push("release");
     });
@@ -43,7 +43,7 @@ test("borrowed compute survives partial setup failure", async () => {
 test("late cancellation and a failed cleanup still destroy the owned machine", async () => {
   const log: string[] = [];
   const abort = new AbortController();
-  const sandbox = withSetup(provider(log)(), async (_, signal, defer) => {
+  const sandbox = withSetup(provider(log)(), async (_, _signal, defer) => {
     defer(async () => {
       throw Error("cleanup");
     });

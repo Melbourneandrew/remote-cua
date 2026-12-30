@@ -444,4 +444,7 @@ dialog a[data-kind="text"] {
   color: var(--muted);
 }
 
-pre span{color:var(--shiki-dark)!important;filter:grayscale(1)}
+pre span {
+  color: var(--shiki-dark) !important;
+  filter: grayscale(1);
+}

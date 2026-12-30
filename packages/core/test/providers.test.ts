@@ -47,7 +47,7 @@ test("native model can propose after a frame alone, discards speech and receives
             events: (async function* (): AsyncGenerator<Output> {
               yield { kind: OutputKind.Audio, pcm16mono24k: new Uint8Array() };
               yield { ...click, callId: "old", frameId: 0 };
-              yield { ...click, callId: "unknown", frameId: undefined };
+              yield { kind: OutputKind.Click, x: 0, y: 0, callId: "unknown" };
               yield { ...click, callId: "invalid", x: 2 };
               yield click;
               yield click;

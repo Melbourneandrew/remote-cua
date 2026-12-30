@@ -1,3 +1,4 @@
+import { SessionMap, ClickSequence } from "../diagrams";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -83,7 +84,9 @@ export default async function Page({ params }: Props) {
         <Body
           components={{
             pre: CodeBlock,
-            a: ({ href, children }) =>
+            SessionMap,
+            ClickSequence,
+            a: ({ href, children }: React.ComponentProps<"a">) =>
               href?.startsWith("/") ? (
                 <Link href={href}>{children}</Link>
               ) : (

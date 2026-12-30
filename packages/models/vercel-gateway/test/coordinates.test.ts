@@ -32,7 +32,11 @@ test("replay grid against the green pixels of each decoded JPEG", () => {
     assert.equal(data.length, 3 * size * size);
     function green(u: number, v: number) {
       const i = 3 * (Math.floor(v * size) * size + Math.floor(u * size));
-      return data[i + 1] > 160 && data[i] < 70 && data[i + 2] < 130;
+      return (
+        data.readUInt8(i + 1) > 160 &&
+        data.readUInt8(i) < 70 &&
+        data.readUInt8(i + 2) < 130
+      );
     }
     assert(green(x, y));
     assert.equal(green(point.x, point.y), passed);

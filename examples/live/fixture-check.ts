@@ -30,6 +30,7 @@ socket.on("message", (raw, binary) => {
     frames++;
     return;
   }
+  if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
   const msg = JSON.parse(raw.toString());
   if (msg.type === Message.Point) console.log(msg.data.x, msg.data.y);
   if (msg.type === Message.Ready) {

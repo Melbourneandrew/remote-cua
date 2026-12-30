@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { DesktopModel, Screen } from "remote-cua";
-import { ActionKind, Key, type Action } from "./actions.js";
+import {
+  hasControlCharacters,
+  ActionKind,
+  Key,
+  type Action,
+} from "./actions.js";
 
 enum Gesture {
   Click = "click",
@@ -77,7 +82,7 @@ function decode({
   const at = { x: x / 1000, y: y / 1000 };
   const click: Action = { kind: ActionKind.Click, at };
   const press = (key: Key): Action => ({ kind: ActionKind.Key, key });
-  if (text.length > 160 || /[\x00-\x1f\x7f]/.test(text)) return null;
+  if (text.length > 160 || hasControlCharacters(text)) return null;
   switch (action) {
     case Gesture.Abstain:
       return [];

@@ -43,6 +43,7 @@ socket.on("message", (raw, binary) => {
     }
     return;
   }
+  if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
   const msg = JSON.parse(raw.toString());
   if (msg.type === Message.Ready) ready = true;
   if (msg.type === Message.MicOff) off = true;
@@ -95,14 +96,14 @@ async function speak(phrase: string) {
     status = "";
     for (
       let i = 0;
-      i < audio.length && !/^Input sent/.test(status);
+      i < audio.length && !status.startsWith("Input sent");
       i += 1600
     ) {
       if (i <= last && i + 1600 > last) utteranceEnd = performance.now();
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => /^Input sent/.test(status));
+    await until(() => status.startsWith("Input sent"));
   } finally {
     utteranceEnd = 0;
     rmSync(dir, { recursive: true });

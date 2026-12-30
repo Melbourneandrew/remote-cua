@@ -255,7 +255,7 @@ async function connect(apiKey: string) {
     const { tools, system_instruction } = JSON.parse(
       readFileSync(new URL("./ff.json", import.meta.url), "utf8"),
     )
-    return rawConnect(apiKey, { ...config, ...{ tools, system_instruction } })
+    return rawConnect(apiKey, { ...config, tools, system_instruction })
   }
   if (raw) return rawConnect(apiKey, config)
   const interaction = await ai.interactions.create(config)

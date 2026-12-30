@@ -12,7 +12,8 @@ test("Qwen sends a screenshot to Cerebras only and stops on capacity errors", as
     globalThis,
     "fetch",
     async (_url: unknown, init: RequestInit) => {
-      requests.push(String(init.body));
+      assert(typeof init.body === "string");
+      requests.push(init.body);
       return new Response("unavailable", { status: 503 });
     },
   );
@@ -24,6 +25,7 @@ test("Qwen sends a screenshot to Cerebras only and stops on capacity errors", as
     vision.predict("Click green", screen, AbortSignal.timeout(3000)),
   );
   assert.equal(requests.length, 1);
+  assert(requests[0]);
   const body = JSON.parse(requests[0]);
   assert.deepEqual(body.providerOptions.gateway.only, [Provider.Cerebras]);
   assert(requests[0].includes(Buffer.from(screen.jpeg).toString("base64")));
@@ -35,7 +37,8 @@ test("structured desktop proposals honor the same provider pin", async (t) => {
     globalThis,
     "fetch",
     async (_url: unknown, init: RequestInit) => {
-      bodies.push(String(init.body));
+      assert(typeof init.body === "string");
+      bodies.push(init.body);
       return new Response("unavailable", { status: 503 });
     },
   );
@@ -53,6 +56,7 @@ test("structured desktop proposals honor the same provider pin", async (t) => {
     }),
   );
   assert.equal(bodies.length, 1);
+  assert(bodies[0]);
   assert.deepEqual(JSON.parse(bodies[0]).providerOptions.gateway.only, [
     Provider.Cerebras,
   ]);

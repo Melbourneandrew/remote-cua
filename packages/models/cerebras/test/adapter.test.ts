@@ -16,7 +16,8 @@ function fake(content: string) {
     reasoningEffort: ReasoningEffort.Minimal,
     request: async (url, options) => {
       assert.equal(url, "https://api.cerebras.ai/v1/chat/completions");
-      const body = JSON.parse(String(options?.body));
+      assert(typeof options?.body === "string");
+      const body = JSON.parse(options.body);
       assert.equal(body.model, Model.Inkling2Small);
       assert.equal(body.reasoning_effort, ReasoningEffort.Minimal);
       assert.equal(body.max_completion_tokens, 512);
@@ -25,7 +26,7 @@ function fake(content: string) {
         "data:image/jpeg;base64,/9j/",
       );
       assert.equal(body.response_format.json_schema.strict, true);
-      assert(!String(options?.body).includes("mock"));
+      assert(!options.body.includes("mock"));
       assert.equal(options?.signal, signal);
       return Response.json({ choices: [{ message: { content } }] });
     },
@@ -57,4 +58,20 @@ test("no-op and malformed points cannot produce clicks", async () => {
     "",
   ])
     await assert.rejects(fake(body).predict("Click green", frame, signal));
+});
+
+test("rejects non-text provider content before decoding a proposal", async () => {
+  const model = cerebras({
+    apiKey: "mock",
+    request: async () =>
+      Response.json({
+        choices: [
+          { message: { content: ['{"decision":"click","x":1,"y":1}'] } },
+        ],
+      }),
+  });
+  await assert.rejects(
+    model.predict("Click", frame, signal),
+    /Missing Cerebras message content/,
+  );
 });

@@ -51,12 +51,14 @@ const vision = process.env.CEREBRAS_API_KEY
       maxCompletionTokens: 512,
     })
   : gateway;
-const bundle = buildSync({
+const [viewerBundle] = buildSync({
   entryPoints: ["viewer.ts"],
   bundle: true,
   write: false,
   format: "esm",
-}).outputFiles[0].contents;
+}).outputFiles;
+if (!viewerBundle) throw Error("Viewer build produced no output");
+const bundle = viewerBundle.contents;
 const server = createServer((req, res) => {
   if (
     req.headers.host !== host ||
@@ -316,6 +318,7 @@ async function start(ws: WebSocket) {
           session.audio(raw);
         return;
       }
+      if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
       const { type, data } = JSON.parse(raw.toString());
       if (type === Message.Stop) return stop();
       if (type === Message.Interrupt) {

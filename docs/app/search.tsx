@@ -1,17 +1,20 @@
 "use client";
 import Link from "next/link";
 import { Search as Glass, X } from "lucide-react";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useSyncExternalStore } from "react";
 import { useStaticSearch } from "fumadocs-core/search/client";
 
 export default function Search() {
   const ref = useRef<HTMLDialogElement>(null);
-  const [modifier, setModifier] = useState("Ctrl");
+  const modifier = useSyncExternalStore(
+    () => () => {},
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"),
+    () => "Ctrl",
+  );
   const { search, onSearchChange, data, error, isLoading } = useStaticSearch({
     from: (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/search.json",
   });
   useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setModifier("⌘");
     const open = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();

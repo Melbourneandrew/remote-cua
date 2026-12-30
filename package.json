@@ -3,13 +3,22 @@
   "private": true,
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "test": "tsc --noEmit && node scripts/domains.mjs && tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts examples/live/*.test.ts",
+    "test": "pnpm typecheck && node scripts/domains.mjs && pnpm test:unit",
     "dev": "pnpm --filter @remote-cua/web dev",
-    "live": "pnpm --filter @remote-cua/live dev"
+    "live": "pnpm --filter @remote-cua/live dev",
+    "test:unit": "tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts examples/live/*.test.ts",
+    "format": "prettier --write 'packages/**/*.ts' 'examples/**/*.ts' 'evals/**/*.ts' 'scripts/**/*.mjs' 'docs/app/**/*.{ts,tsx,css}' 'experiments/**/*.ts' package.json tsconfig.json docs/tsconfig.json .oxlintrc.json",
+    "format:check": "prettier --check 'packages/**/*.ts' 'examples/**/*.ts' 'evals/**/*.ts' 'scripts/**/*.mjs' 'docs/app/**/*.{ts,tsx,css}' 'experiments/**/*.ts' package.json tsconfig.json docs/tsconfig.json .oxlintrc.json",
+    "lint": "oxlint --type-aware --deny-warnings packages examples evals scripts docs experiments && node scripts/domains.mjs",
+    "typecheck": "tsc --noEmit && tsc -p examples/eve && tsc -p docs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit"
   },
   "devDependencies": {
     "@types/json-schema": "^7.0.15",
     "@types/node": "22",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.3",
     "tsx": "4",
     "typescript": "5.9"
   }

@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "**/.next/**",
+    "**/.source/**",
+    "**/next-env.d.ts",
+    "**/out/**",
+    "**/dist/**",
+    "**/.eve/**",
+    "**/.vercel/**",
+    "**/.wrangler/**",
+    "**/node_modules/**"
+  ],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "node:test",
+            "name": "test"
+          }
+        ]
+      }
+    ],
+    "no-debugger": "error",
+    "eqeqeq": "error",
+    "no-eval": "error",
+    "no-throw-literal": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "ignoreRestSiblings": true,
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["packages/**/src/**/*.ts"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "error",
+        "no-console": "error"
+      }
+    }
+  ]
+}

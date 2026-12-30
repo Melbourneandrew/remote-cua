@@ -12,7 +12,7 @@ for (const [x, y, color] of [
   [144, 600, 0x00df45],
   [500, 400, 0x777777],
   [680, 160, 0x777777],
-]) {
+] as const) {
   for (let j = y - 60; j < y + 60; j++)
     for (let i = x - 60; i < x + 60; i++)
       pixels.writeUIntBE(color, 3 * (800 * j + i), 3);

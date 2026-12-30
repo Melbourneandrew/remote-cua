@@ -19,4 +19,4 @@ The [static web prototype](examples/web) runs separately with `pnpm dev`. It sim
 
 ## Verify
 
-Run `pnpm test` for TypeScript, enum checks, geometry, input, provider and lease tests. See the [live check](examples/live), [coordinate evals](evals/grounding) and [Gemini experiments](experiments/gemini). Workspace packages are private pending release.
+Run `pnpm check` before pushing. It checks Prettier formatting, type-aware Oxlint with zero warnings, SDK import boundaries and enum usage, strict TypeScript and unit tests. Use `pnpm format` to apply formatting or `pnpm test` for type, convention and unit checks. CI also builds the docs and the standalone Gemini probe without credentials. See the [live check](examples/live), [coordinate evals](evals/grounding) and [Gemini experiments](experiments/gemini). Workspace packages are private pending release.

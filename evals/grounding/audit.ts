@@ -8,17 +8,18 @@ const original = globalThis.fetch;
 for (const [width, height] of [
   [800, 800],
   [1280, 720],
-])
+] as const)
   for (const [x, y] of [
     [0.18, 0.75],
     [0.82, 0.23],
     [0.16, 0.2],
     [0.78, 0.84],
-  ]) {
+  ] as const) {
     const { screen, hit } = fixture(width, x, y, height);
     let raw: { x: number; y: number } | undefined;
     globalThis.fetch = async (url, init) => {
-      const body = String(init?.body);
+      const body = init?.body;
+      assert(typeof body === "string");
       if (!body.includes(Buffer.from(screen.jpeg).toString("base64")))
         throw Error("JPEG did not match serialized request");
       const res = await original(url, init);

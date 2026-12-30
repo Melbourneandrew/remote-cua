@@ -11,8 +11,8 @@ import {
 export interface DesktopSessionOptions {
   frames: FrameSource;
   dispatch: Dispatch;
-  model?: DesktopPlanner;
-  speech?: Transcriber;
+  model?: DesktopPlanner | undefined;
+  speech?: Transcriber | undefined;
   onPartial?(text: string): void;
   onReady?(): void;
   onCommand?(text: string): void;

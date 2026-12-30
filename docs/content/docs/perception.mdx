@@ -3,6 +3,10 @@ title: Screen and speech
 description: Video for the viewer and frames for inference follow separate paths.
 ---
 
+## A spoken click
+
+<ClickSequence />
+
 ## Viewer transport
 
 The host opens a view-only [screen-relay stream](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) and forwards H.264 over the existing browser WebSocket. The browser decodes with WebCodecs, draws to a canvas and acknowledges frames in order. JPEG polling resumes if the stream or decoder fails. WebRTC is optional and unused.

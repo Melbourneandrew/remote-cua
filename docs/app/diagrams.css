@@ -1,0 +1,188 @@
+.diagram {
+  margin: 24px 0 32px;
+  container-type: inline-size;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.diagram figcaption {
+  font-size: 13px;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.diagram strong {
+  font-weight: 550;
+  color: var(--ink);
+}
+.map,
+.sequence {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(10px, 3.3cqw, 24px);
+  text-align: center;
+  background: radial-gradient(var(--line) 0.65px, transparent 0.8px) 0 0/16px
+    16px;
+}
+.endpoints,
+.channels,
+.lanes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.endpoints > div,
+.map .host {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 15px 6px;
+}
+.endpoints span,
+.channels,
+.map .host span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.endpoints svg {
+  margin-bottom: 4px;
+}
+.map .host {
+  border-color: #636363;
+  background: #191919;
+  padding: 18px 8px;
+}
+.map .host strong {
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.map .host span {
+  font-family: var(--mono);
+  margin-bottom: 6px;
+}
+.channels,
+.lanes {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+.channels span {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  position: relative;
+  isolation: isolate;
+  padding: 12px 0;
+  background: var(--paper);
+  margin: 11px auto;
+  min-width: 55px;
+}
+.channels span:before,
+.channels span:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 13px;
+  border-left: 1px solid #777;
+}
+.channels span:before {
+  bottom: 100%;
+}
+.channels span:after {
+  top: 100%;
+}
+.channels svg {
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.sequence ol {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  background: linear-gradient(
+      90deg,
+      transparent calc(50% - 0.5px),
+      #454545 calc(50% - 0.5px),
+      #454545 calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    )
+    0 0/25% 100%;
+}
+.sequence li {
+  margin: 0;
+  padding: 0;
+}
+.lanes strong {
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 0;
+  margin: 0 3px;
+}
+.signal {
+  padding: 14px 0 2px;
+}
+.signal > div {
+  position: relative;
+  border-bottom: 1px solid var(--ink);
+  font: 12px/1.3 var(--mono);
+  padding: 0 0 5px;
+}
+.signal > div:after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+}
+.leftward:after {
+  left: 0;
+  border-right: 7px solid var(--ink);
+}
+.rightward:after {
+  right: 0;
+  border-left: 7px solid var(--ink);
+}
+.signal > div span {
+  background: var(--paper);
+  padding: 2px 4px;
+}
+.sequence .gate {
+  margin: 18px 0 0;
+  background: var(--surface);
+  border-block: 1px dashed #585858;
+  padding: 11px;
+  font-size: 13px;
+}
+.diagram .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (max-width:540px) {
+  .endpoints {
+    gap: 8px;
+  }
+  .channels span,
+  .lanes strong {
+    font-size: 11px;
+  }
+  .channels span {
+    padding: 6px 0;
+  }
+  .signal > div {
+    font: 12px/1.3 var(--font-geist-sans, system-ui);
+  }
+  .signal > div span {
+    padding: 0 2px;
+  }
+  .map .host div {
+    font-size: 12px;
+  }
+}

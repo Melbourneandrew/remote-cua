@@ -7,7 +7,12 @@ import {
   type Predictor,
 } from "remote-cua";
 
-import { ActionKind, Key, type Action } from "./actions.js";
+import {
+  hasControlCharacters,
+  ActionKind,
+  Key,
+  type Action,
+} from "./actions.js";
 export * from "./actions.js";
 export function valid(p: Point) {
   return p && [p.x, p.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
@@ -49,11 +54,11 @@ export async function resolveCommand(
 ): Promise<Action | null> {
   const text = normalizeCommand(command);
   const type = /^type (.{1,160})$/i.exec(text);
-  if (type && !/[\x00-\x1f\x7f]/.test(type[1]))
+  if (type?.[1] && !hasControlCharacters(type[1]))
     return { kind: ActionKind.Type, text: type[1] };
   const press = /^press (.+)$/i.exec(text);
   if (press) {
-    const key = Object.values(Key).find((k) => k === press[1].toLowerCase());
+    const key = Object.values(Key).find((k) => k === press[1]?.toLowerCase());
     return key ? { kind: ActionKind.Key, key } : null;
   }
   const scroll = /^scroll (up|down)(?: (?:on |in )?(.+))?$/i.exec(text);
@@ -75,11 +80,11 @@ export async function resolveCommand(
   const target = motion?.[2] ?? drag?.[1] ?? scroll?.[2];
   const at = target ? await locate(target) : { x: 0.5, y: 0.5 };
   if (!at) return null;
-  if (drag) {
+  if (drag?.[2]) {
     const to = await locate(drag[2]);
     return to ? { kind: ActionKind.Drag, at, to } : null;
   }
-  if (scroll)
+  if (scroll?.[1])
     return {
       kind: ActionKind.Scroll,
       at,
@@ -99,7 +104,7 @@ export async function resolveCommand(
 // deterministic encoded pixels, without timestamps or cursor decorations.
 export class FrameSource {
   #latest?: Screen;
-  #pending?: Promise<Screen>;
+  #pending: Promise<Screen> | undefined;
   constructor(private capture: () => Promise<Uint8Array>) {}
   get revision() {
     return this.#latest?.frameId;
@@ -186,8 +191,8 @@ export function controller(
               history,
             );
             if (!proposal) return Delivery.Rejected;
-            if (!proposal.actions.length) return Delivery.NoTarget;
             const first = proposal.actions[0];
+            if (!first) return Delivery.NoTarget;
             if (
               first.kind === ActionKind.Click &&
               proposal.actions.length > 1

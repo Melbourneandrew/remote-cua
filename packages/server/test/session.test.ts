@@ -49,6 +49,7 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
         return {
           commands,
           send(input) {
+            assert(input.pcm16mono16k[0] !== undefined);
             packets.push(input.pcm16mono16k[0]);
             partial?.("incomplete");
           },

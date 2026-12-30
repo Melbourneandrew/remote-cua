@@ -93,7 +93,7 @@ function play() {
     const frame = frames[index];
     el("command").textContent = frame.command;
     timer = setTimeout(() => {
-      pointer.update({ ...frame, epoch, sequence: index++ });
+      pointer.update({ x: frame.x, y: frame.y, epoch, sequence: index++ });
       timer = setTimeout(step, 1050);
     }, 550);
   }

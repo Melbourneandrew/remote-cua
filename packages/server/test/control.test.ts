@@ -215,6 +215,7 @@ test("a follow-up uses the changed screen and original goal", async () => {
     {
       propose: async ({ screen, command }) => {
         assert.equal(command, "Show Europe");
+        assert(screen.jpeg[0] !== undefined);
         seen.push(screen.jpeg[0]);
         return {
           ...fill,

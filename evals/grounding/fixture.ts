@@ -9,7 +9,7 @@ export function fixture(size: number, x: number, y: number, height = size) {
     [cx, cy, 0x00df45],
     [size / 2, height / 2, 0x777777],
     [size / 2, height / 5, 0x777777],
-  ]) {
+  ] as const) {
     for (let j = y - 60; j < y + 60; j++)
       for (let i = x - 60; i < x + 60; i++)
         pixels.writeUIntBE(color, 3 * (size * j + i), 3);

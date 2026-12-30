@@ -115,9 +115,11 @@ for (let i = step(); i < commands.length; i++) {
     ["-loglevel", "error", "-i", "pipe:0", "-f", "mjpeg", "pipe:1"],
     { input: png },
   );
+  const instruction = commands[i];
+  assert(instruction);
   const command = process.argv.includes("--text")
-    ? commands[i]
-    : await listen(commands[i], i);
+    ? instruction
+    : await listen(instruction, i);
   console.log("Command", command);
   const at = performance.now();
   const point = await vision.predict(

@@ -1,0 +1,10 @@
+{
+  "overrides": [
+    {
+      "files": "experiments/gemini/**/*.ts",
+      "options": {
+        "semi": false
+      }
+    }
+  ]
+}

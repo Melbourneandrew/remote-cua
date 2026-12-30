@@ -315,7 +315,21 @@ async function run(arm: Arm, rep: number) {
   const seen = new Set<string>()
   const reader = (async () => {
     for await (const event of session.receive()) {
-      const e: any = event
+      const e = event as {
+        event_type: string
+        data: string
+        step?: {
+          type: string
+          call_id?: string
+          id?: string
+          name?: string
+          arguments?: unknown
+        }
+        call_id?: string
+        id?: string
+        name?: string
+        arguments?: unknown
+      }
       if (e.event_type === Wire.Error) throw Error("stream")
       if (e.event_type === Wire.Output && !voice && start && now() >= start) {
         const b = Buffer.from(e.data, "base64")

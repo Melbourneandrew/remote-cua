@@ -28,3 +28,11 @@ export type Action =
   | { kind: ActionKind.Drag; at: Point; to: Point }
   | { kind: ActionKind.Type; text: string }
   | { kind: ActionKind.Key; key: Key };
+
+export function hasControlCharacters(text: string): boolean {
+  for (const char of text) {
+    const code = char.charCodeAt(0);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}

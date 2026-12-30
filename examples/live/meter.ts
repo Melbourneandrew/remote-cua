@@ -31,9 +31,11 @@ export function meter(container: HTMLElement) {
           peak *
             (0.3 + 0.7 * strength) *
             (reduced.matches ? 10 : 13 + 9 * Math.cos(time * 0.023 + i * 3.6));
-        envelope[i] +=
-          (target - envelope[i]) * (target > envelope[i] ? 0.7 : 0.28);
-        bar.style.height = Math.min(31, envelope[i]) + "px";
+        const current = envelope[i] ?? 0;
+        const next =
+          current + (target - current) * (target > current ? 0.7 : 0.28);
+        envelope[i] = next;
+        bar.style.height = Math.min(31, next) + "px";
       }
       peak *= 0.72;
     }

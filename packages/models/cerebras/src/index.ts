@@ -119,9 +119,28 @@ export function cerebras({
       }),
     });
     if (!res.ok) throw Error("Cerebras HTTP " + res.status);
-    const data = await res.json();
+    const data: unknown = await res.json();
     signal.throwIfAborted();
-    return JSON.parse(data.choices?.[0]?.message?.content);
+    const choice: unknown =
+      data &&
+      typeof data === "object" &&
+      "choices" in data &&
+      Array.isArray(data.choices)
+        ? data.choices[0]
+        : undefined;
+    const message =
+      choice && typeof choice === "object" && "message" in choice
+        ? choice.message
+        : undefined;
+    if (
+      !message ||
+      typeof message !== "object" ||
+      !("content" in message) ||
+      typeof message.content !== "string"
+    ) {
+      throw Error("Missing Cerebras message content");
+    }
+    return JSON.parse(message.content);
   };
   return {
     propose,

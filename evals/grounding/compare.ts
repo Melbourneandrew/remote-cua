@@ -16,7 +16,7 @@ const commands = [
   "Click the green square.",
   "Click the orange square.",
   "Do not click anything.",
-];
+] as const;
 if (process.argv.includes("--live")) {
   const apiKey = cerebras
     ? process.env.REMOTE_CUA_PAID_GATEWAY_KEY
@@ -27,12 +27,14 @@ if (process.argv.includes("--live")) {
     );
   const cases = process.argv.includes("--grid")
     ? [800, 1000].flatMap((size) =>
-        [
-          [0.18, 0.75],
-          [0.82, 0.23],
-          [0.16, 0.2],
-          [0.78, 0.84],
-        ].map(([x, y]) => ({ size, x, y, command: commands[0] })),
+        (
+          [
+            [0.18, 0.75],
+            [0.82, 0.23],
+            [0.16, 0.2],
+            [0.78, 0.84],
+          ] as const
+        ).map(([x, y]) => ({ size, x, y, command: commands[0] })),
       )
     : commands.map((command) => ({ size: 800, x: 0.18, y: 0.75, command }));
   const startAt = Number(
