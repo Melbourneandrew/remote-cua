@@ -119,19 +119,15 @@ async function start(ws: WebSocket) {
   let native: ReturnType<typeof watchDesktop> | undefined;
   let tried = false;
   let refresh: ReturnType<typeof setTimeout> | undefined;
-  let sampling = false;
   function changed() {
     if (!mic || refresh) return;
     refresh = setTimeout(async () => {
       refresh = undefined;
       if (!native || !mic) return;
-      sampling = true;
       try {
         await frames.fresh();
       } catch {
         ws.close(1011);
-      } finally {
-        sampling = false;
       }
     }, 60);
   }
@@ -317,12 +313,7 @@ async function start(ws: WebSocket) {
     void (async () => {
       if (binary) {
         if (Buffer.isBuffer(raw) && raw.length <= 6400 && raw.length % 2 === 0)
-          session.audio(
-            raw,
-            native && (!native.caughtUp || sampling || refresh)
-              ? -1
-              : frames.revision,
-          );
+          session.audio(raw);
         return;
       }
       const { type, data } = JSON.parse(raw.toString());

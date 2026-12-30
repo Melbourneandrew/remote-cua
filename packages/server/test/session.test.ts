@@ -117,11 +117,11 @@ test("a slow frame consumer does not build a backlog", async () => {
   assert.equal(captures, 2);
 });
 
-test("a delayed transcript binds to the spoken frame and cannot click the new one", async () => {
+test("use the screen at finalization and block changes during inference", async () => {
   let value = 1;
   const frames = new FrameSource(async () => Uint8Array.of(value));
   await frames.read();
-  let finish!: (second: number) => void;
+  let finish!: () => void;
   const results: Delivery[] = [];
   const session = openDesktopSession({
     frames,
@@ -130,7 +130,13 @@ test("a delayed transcript binds to the spoken frame and cannot click the new on
     onDelivery(result) {
       results.push(result);
     },
-    model: { propose: async () => assert.fail() },
+    model: {
+      async propose({ screen }) {
+        assert.equal(screen.jpeg[0], 2);
+        value++;
+        return scroll;
+      },
+    },
     speech: {
       async open(signal, frame) {
         return {
@@ -138,8 +144,7 @@ test("a delayed transcript binds to the spoken frame and cannot click the new on
           async close() {},
           commands: new ReadableStream<{ text: string; frameId: number }>({
             start(out) {
-              finish = (second) =>
-                out.enqueue({ text: "click", frameId: frame(second)! });
+              finish = () => out.enqueue({ text: "click", frameId: frame()! });
               signal.addEventListener("abort", () => out.close());
             },
           }),
@@ -152,8 +157,7 @@ test("a delayed transcript binds to the spoken frame and cannot click the new on
   await tick();
   value++;
   await frames.read();
-  session.audio(new Uint8Array(1600));
-  finish(0.05);
+  finish();
   await tick();
   assert.deepEqual(results, [Delivery.Changed]);
   await session.close();

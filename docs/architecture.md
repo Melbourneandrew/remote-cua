@@ -26,8 +26,49 @@ The directories `packages/sandboxes/` and `packages/models/` organize source. [n
 
 1. [screen-relay](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) separates viewing and input. The [host](../examples/live/native.ts) opens a view-only H.264 stream using the pinned SDK. The [viewer](../examples/live/playback.ts) uses WebCodecs and acknowledges drawn frames. No WebRTC is required. JPEG polling is the fallback.
 2. The controller receives voice directly. Relay microphone injection would send the user's speech into guest applications and compete for input ownership. The controller takes separate model screenshots on demand and on video activity during speech.
-3. [LiveKit preemptive generation](https://docs.livekit.io/reference/agents/turn-handling-options/) motivates doing reversible work during speech. The SDK maps transcription end times to sampled screen revisions using PCM sample counts and checks freshness before input. Untimed finals use the latest audio packet. See [synchronization limits and measurements](content/docs/perception.mdx).
+3. The transcription adapter tags a final utterance with the latest sampled screen revision. The controller rejects a mismatch before inference and checks a fresh capture before dispatch. See [timing precedents and limits](content/docs/perception.mdx).
 4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. The core Duplex interface also accepts native asynchronous events without speech boundaries. Native Interaction is pending. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
+
+## Sequence for a spoken click
+
+The browser connects to one trusted server. Its WebSocket host forwards video and runs the SDK controller. The two streams stay open through inference. The diagram shows one frame and one utterance. A mismatch at either screen check stops the click.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server SDK
+    participant D as Sandbox
+    participant T as Grok STT
+    participant M as Inkling
+    par View desktop
+        D->>S: H.264 video
+        S->>B: Forward video
+        B-->>S: Frame drawn
+        S-->>D: Acknowledge frame
+    and Listen
+        B->>S: Microphone audio
+        S->>T: Stream PCM
+        T-->>S: Partial transcript
+        S-->>B: Show partial text
+    end
+    T->>S: Final transcript
+    S->>S: Pin latest screen revision
+    S->>D: Check current screen
+    D-->>S: Screenshot
+    opt Revision still matches
+        S->>M: Full request + screenshot
+        M-->>S: Proposed click
+        S->>D: Recheck screen
+        D-->>S: Fresh screenshot
+        alt Unchanged and no interruption
+            S->>D: Click
+            D-->>S: Updated video
+            S-->>B: Display result
+        else Screen changed or user interrupted
+            S->>S: Discard click
+        end
+    end
+```
 
 ## Input and interruption
 

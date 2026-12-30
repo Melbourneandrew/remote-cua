@@ -11,15 +11,18 @@ Voice commands go directly to the controller. The relay microphone channel is fo
 
 ## Model frames
 
-While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. The SDK keeps 30 seconds of PCM sample offsets and revision numbers. A transcript with an end time uses the revision associated with the corresponding audio packet. Without a timestamp, the latest audio packet is the best available estimate. A packet arriving while the viewer is behind or a capture is pending gets an invalid revision.
+While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. The transcription adapter tags each final utterance with the latest sampled screen revision. The controller checks the current screenshot against that revision before inference and captures again before sending a click. A mismatch cancels the click. Draw acknowledgements govern video delivery only.
 
-The controller rejects mismatches and checks again before dispatch. It does not retain historical screenshots. A draw acknowledgement describes a canvas update, not physical display time. A sampled JPEG can differ from the exact H.264 frame.
+This policy uses the screen at transcription completion. If you say “click that” and change pages before the final transcript arrives, the model may see the new page. A blinking caret can also cause a retry. The SDK retains no audio-to-frame history. The short audio queue used while transcription connects is independent of screen timing.
 
-## Timing
+## Timing precedents
 
-[LiveKit turn handling](https://docs.livekit.io/reference/agents/turn-handling-options/) motivates starting work during speech. We prepare pixels early and wait for a final transcript to authorize prediction. This avoids executing a half-spoken request. Changing screens, including blinking text carets, may require a retry.
+- [LiveKit’s VLM Run example](https://docs.livekit.io/agents/models/llm/vlmrun/) adds the latest camera frame when a user turn ends. This is the closest precedent for a separate transcriber and vision model.
+- [LiveKit’s Skydive demo](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/agent.py#L121-L158) keeps 64 pairs of frame capture and delivery times to estimate what a streaming model could have seen.
+- [Freefall](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L524-L550) chooses the newest eligible frame after pacing updates. It skips frames held back by the session.
+- [Skydive](https://openai.com/index/meet-skydive/) streams desktop video and voice directly into the model. Its public description leaves the internal timing algorithm unspecified.
 
-[Skydive](https://openai.com/index/meet-skydive/) motivates the independent audiovisual interface. The local host currently uses a separate speech recognizer and predictor.
+These implementations serve different input formats. The split pipeline needs a current observation and a check before input. A future streaming adapter can maintain its own delivery timestamps if needed.
 
 ## Local measurement
 

@@ -68,9 +68,6 @@ export function watchDesktop(
   });
   return {
     close,
-    get caughtUp() {
-      return lastDrawn > 0 && lastDrawn === lastSent;
-    },
     acknowledge(sequence: number) {
       if (stopped || sequence !== lastDrawn + 1 || sequence > lastSent) return;
       lastDrawn = sequence;

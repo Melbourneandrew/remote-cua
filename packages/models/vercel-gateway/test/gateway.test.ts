@@ -51,10 +51,13 @@ test("do not silently use the machine's linked team", () => {
   assert.throws(() => gatewaySession({ apiKey: " " }), /credential/);
 });
 
-test("the speech adapter forwards segment end time in seconds", async () => {
+test("provider timestamps do not override the current revision", async () => {
   async function* parts(): AsyncGenerator<TranscriptionStreamPart> {
     yield { type: Event.Final, text: "click", endSecond: 1.25 };
   }
-  const output = commandsFrom(parts(), (end) => (end === 1.25 ? 7 : 8));
+  const output = commandsFrom(parts(), (...args) => {
+    assert.equal(args.length, 0);
+    return 7;
+  });
   assert.equal((await output.getReader().read()).value?.frameId, 7);
 });
