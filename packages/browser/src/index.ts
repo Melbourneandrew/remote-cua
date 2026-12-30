@@ -24,7 +24,7 @@ export function bindCursor(
     latest = undefined;
   }
   clear();
-  function paint() {
+  function paint(previous?: CursorSample) {
     if (!latest || !surface.clientWidth || !surface.clientHeight) return;
     const { left, top } = project(
       latest.x,
@@ -34,10 +34,20 @@ export function bindCursor(
       surface.clientWidth,
       surface.clientHeight,
     );
+    // Tight samples (e.g. drag paths) need much less smoothing than a jump.
+    const dx = latest.x - (previous?.x ?? 0.5);
+    const dy = latest.y - (previous?.y ?? 0.5);
+    const scale = Math.min(
+      surface.clientWidth / width,
+      surface.clientHeight / height,
+    );
+    const distance = Math.hypot(dx * width, dy * height) * scale;
+    const duration = Math.min(260, Math.round(10 * Math.sqrt(distance)));
+    pointer.style.setProperty("--cursor-duration", duration + "ms");
     pointer.style.transform = `translate(${left}px,${top}px)`;
     pointer.hidden = false;
   }
-  const observer = new ResizeObserver(paint);
+  const observer = new ResizeObserver(() => paint(latest));
   observer.observe(surface);
   function stop(cause = InterruptCause.Stop) {
     if (!active) return;
@@ -67,8 +77,9 @@ export function bindCursor(
       )
         return;
       project(sample.x, sample.y, width, height, 1, 1);
+      const previous = latest;
       latest = { ...sample };
-      paint();
+      paint(previous);
     },
     dispose() {
       clear();

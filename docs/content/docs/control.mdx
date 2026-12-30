@@ -70,3 +70,9 @@ The action set follows the [OpenAI computer use examples](https://developers.ope
 ## Voice feedback
 
 Click the waveform and say “Select last month”. The date range, chart and totals update together. The bars respond to microphone volume. The transcript shows what the recognizer heard. If a command fails, check the wording, vision configuration or visible target indicated by the status message.
+
+## Cursor motion
+
+The browser eases the agent overlay between projected points. Longer moves take up to 260 ms. Short drag steps get less smoothing. Resizing places the cursor immediately, and the viewer respects reduced motion. Input goes to the agent sandbox immediately, so the desktop can respond before the overlay arrives.
+
+[Freefall’s pointer animation](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/app/Sources/FreefallClient/UI/Flight.swift) also scales motion with distance. We use a straight path to preserve the direction of drag gestures. The [cursor fixture](https://github.com/Melbourneandrew/remote-cua/tree/main/experiments/cursor) exercises the overlay without a model connection.

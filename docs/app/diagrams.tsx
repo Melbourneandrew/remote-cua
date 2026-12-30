@@ -19,7 +19,7 @@ export function SessionMap() {
           </div>
           <div>
             <PanelsTopLeft aria-hidden size={19} />
-            <strong>Sandbox</strong>
+            <strong>Agent sandbox</strong>
             <span>Desktop and screen-relay</span>
           </div>
         </div>
@@ -60,18 +60,18 @@ export function SessionMap() {
         </div>
         <div className="endpoints">
           <div>
-            <strong>Grok STT</strong>
-            <span>Vercel AI Gateway</span>
+            <strong>Speech recognition</strong>
+            <span>Audio to transcript</span>
           </div>
           <div>
-            <strong>Inkling 2 Small</strong>
-            <span>Gateway or Cerebras</span>
+            <strong>Vision model</strong>
+            <span>Image and goal to action</span>
           </div>
         </div>
       </div>
       <figcaption>
-        In the local demo, the browser and the sandbox each connect to the host.
-        Only the host contacts model providers.
+        In the local demo, the browser and the agent sandbox each connect to the
+        host. Only the host contacts model providers.
       </figcaption>
     </figure>
   );
@@ -84,15 +84,15 @@ enum Lane {
   Providers,
 }
 const { Browser, Server: Host, Sandbox, Providers } = Lane;
-const names = ["Browser", "Server", "Sandbox", "Providers"];
+const names = ["Browser", "Server", "Agent sandbox", "Providers"];
 const messages: [Lane, Lane, string, boolean?][] = [
   [Sandbox, Host, "H.264 video"],
   [Host, Browser, "Live desktop"],
   [Browser, Host, "Voice audio"],
-  [Host, Providers, "Audio to Grok STT"],
+  [Host, Providers, "Stream audio"],
   [Providers, Host, "Final transcript"],
   [Sandbox, Host, "Screenshot"],
-  [Host, Providers, "Goal + image to Inkling"],
+  [Host, Providers, "Goal + image"],
   [Providers, Host, "Click coordinates"],
   [Sandbox, Host, "Fresh image"],
   [Host, Sandbox, "Click", true],

@@ -6,7 +6,17 @@ test("resizes, ignores old samples and yields to the user", () => {
     clientWidth: 800,
     clientHeight: 800,
   });
-  const pointer = { style: { transform: "" }, hidden: false };
+  const pointer = {
+    style: {
+      transform: "",
+      transitionDuration: "",
+      setProperty(name: string, value: string) {
+        assert.equal(name, "--cursor-duration");
+        this.transitionDuration = value;
+      },
+    },
+    hidden: false,
+  };
   let resize!: () => void;
   Object.assign(globalThis, {
     window: new EventTarget(),
@@ -31,9 +41,17 @@ test("resizes, ignores old samples and yields to the user", () => {
   cursor.update(sample);
   cursor.update({ ...sample, sequence: 1, y: 1 });
   assert.equal(pointer.style.transform, "translate(400px,175px)");
+  assert.equal(pointer.style.transitionDuration, "150ms");
   surface.clientHeight = 450;
   resize();
   assert.equal(pointer.style.transform, "translate(400px,0px)");
+  assert.equal(pointer.style.transitionDuration, "0ms");
+  cursor.update({ ...sample, sequence: 3, x: 0.52 });
+  assert.equal(pointer.style.transitionDuration, "40ms");
+  cursor.update({ ...sample, sequence: 4, x: 0 });
+  cursor.update({ ...sample, sequence: 5, x: 1 });
+  assert.equal(pointer.style.transitionDuration, "260ms");
+  assert.equal(pointer.style.transform, "translate(800px,0px)");
   surface.dispatchEvent(new Event("pointerdown"));
   cursor.resume(1);
   cursor.update({ ...sample, sequence: 3 });

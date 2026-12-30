@@ -446,5 +446,4 @@ dialog a[data-kind="text"] {
 
 pre span {
   color: var(--shiki-dark) !important;
-  filter: grayscale(1);
 }

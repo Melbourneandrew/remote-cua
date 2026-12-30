@@ -21,7 +21,7 @@ function bindCursor(surface, pointer2, width, height, interrupt) {
     latest = void 0;
   }
   clear();
-  function paint() {
+  function paint(previous) {
     if (!latest || !surface.clientWidth || !surface.clientHeight) return;
     const { left, top } = project(
       latest.x,
@@ -31,22 +31,33 @@ function bindCursor(surface, pointer2, width, height, interrupt) {
       surface.clientWidth,
       surface.clientHeight
     );
+    const dx = latest.x - (previous?.x ?? 0.5);
+    const dy = latest.y - (previous?.y ?? 0.5);
+    const scale = Math.min(
+      surface.clientWidth / width,
+      surface.clientHeight / height
+    );
+    const distance = Math.hypot(dx * width, dy * height) * scale;
+    const duration = Math.min(260, Math.round(10 * Math.sqrt(distance)));
+    pointer2.style.setProperty("--cursor-duration", duration + "ms");
     pointer2.style.transform = `translate(${left}px,${top}px)`;
     pointer2.hidden = false;
   }
-  const observer = new ResizeObserver(paint);
+  const observer = new ResizeObserver(() => paint(latest));
   observer.observe(surface);
-  function stop() {
+  function stop(cause = 1 /* Stop */) {
     if (!active) return;
     clear();
-    interrupt();
+    interrupt(cause);
   }
+  const manual = () => stop(0 /* Manual */);
   function escape(e) {
     if (e.key === "Escape" /* Escape */) stop();
   }
-  surface.addEventListener("pointerdown", stop);
+  surface.addEventListener("pointerdown", manual);
   window.addEventListener("keydown", escape);
   return {
+    stop,
     resume(next) {
       if (!Number.isSafeInteger(next) || next <= epoch2) return;
       clear();
@@ -57,13 +68,14 @@ function bindCursor(surface, pointer2, width, height, interrupt) {
       if (!active || epoch2 !== sample.epoch || !Number.isSafeInteger(sample.sequence) || sample.sequence <= (latest?.sequence ?? -1))
         return;
       project(sample.x, sample.y, width, height, 1, 1);
+      const previous = latest;
       latest = { ...sample };
-      paint();
+      paint(previous);
     },
     dispose() {
       clear();
       observer.disconnect();
-      surface.removeEventListener("pointerdown", stop);
+      surface.removeEventListener("pointerdown", manual);
       window.removeEventListener("keydown", escape);
     }
   };

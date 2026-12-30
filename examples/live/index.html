@@ -21,6 +21,7 @@
     main {
       position: relative;
       flex: 1;
+      container-type: size;
       overflow: hidden;
       touch-action: none;
       outline: none;
@@ -37,7 +38,13 @@
       top: 0;
       left: 0;
       filter: drop-shadow(0 2px 4px #000);
-      transition: transform 90ms linear;
+      transition: transform var(--cursor-duration, 220ms) cubic-bezier(.22, .65, .3, 1);
+    }
+    /* Give a newly revealed pointer a starting position inside the viewer. */
+    @starting-style {
+      #pointer {
+        transform: translate(50cqw, 50cqh) !important;
+      }
     }
     footer {
       display: grid;
