@@ -130,3 +130,9 @@ test("field zoom maps local centers and edge points to the original frame", () =
     height: 90,
   });
 });
+
+test("visible completion finishes without another gesture", async () => {
+  const { outcome, events } = await execute("done");
+  assert.equal(outcome, Delivery.Completed);
+  assert.deepEqual(events, []);
+});

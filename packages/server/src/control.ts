@@ -145,6 +145,8 @@ export enum Delivery {
   NoTarget,
   FocusUnconfirmed,
   StepLimit,
+  FieldNotFound,
+  Completed,
 }
 export interface DesktopPlanner {
   propose: DesktopModel;
@@ -201,10 +203,10 @@ export function controller(
             );
             if (!proposal) return Delivery.Rejected;
             const first = proposal.actions[0];
-            if (!first) return Delivery.NoTarget;
+            if (!first && !proposal.done) return Delivery.NoTarget;
             if (
               refineField &&
-              first.kind === ActionKind.Click &&
+              first?.kind === ActionKind.Click &&
               proposal.actions.length > 1
             ) {
               const at = await refineField(
@@ -214,7 +216,7 @@ export function controller(
                 job.signal,
               );
               job.signal.throwIfAborted();
-              if (!at || !valid(at)) return Delivery.NoTarget;
+              if (!at || !valid(at)) return Delivery.FieldNotFound;
               first.at = at;
             }
             const latest = await frames.fresh();
@@ -224,6 +226,7 @@ export function controller(
               screen = latest;
               continue;
             }
+            if (proposal.done) return Delivery.Completed;
             for (const action of proposal.actions) {
               job.signal.throwIfAborted();
               await dispatch(action, job.signal);

@@ -443,3 +443,11 @@ test("screen churn consumes a configured step without clicking stale coordinates
   );
   assert.equal(await host.run("Search"), Delivery.StepLimit);
 });
+
+test("a failed field refinement is distinct from a planner abstention", async () => {
+  const host = controller(source(), async () => assert.fail(), {
+    propose: async () => fill,
+    refineField: async () => null,
+  });
+  assert.equal(await host.run("Find Acme"), Delivery.FieldNotFound);
+});

@@ -111,7 +111,7 @@ socket.onmessage = ({ data: raw }) => {
       button.disabled = !data.voice;
       input.disabled = false;
       output.value = data.vision
-        ? "Enter a command · Esc to stop"
+        ? ""
         : "Manual mode · Set a model key for visual commands";
       if (data.native) {
         decoder = playback(
@@ -156,8 +156,7 @@ socket.onmessage = ({ data: raw }) => {
       setRunning(data === true);
       break;
     case Message.Status:
-      output.value =
-        data === "Listening" ? "Speak a command · Esc to stop" : data;
+      output.value = data === "Listening" ? "" : data;
       break;
   }
 };

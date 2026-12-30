@@ -106,12 +106,12 @@
         background 0.2s,
         border-color 0.2s;
     }
+    .request { display:flex; align-items:center; gap:8px; max-width:100%; min-width:0 }
+    .request:has(#heard:empty + #progress[hidden]), output:empty { display:none }
     #progress:not([hidden]) {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      line-height: 18px;
+      flex:none;
     }
     #progress::before {
       content: "";
@@ -224,6 +224,9 @@
     aside svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round}
     #toggle, #list button+button {flex:none;justify-content:center;width:32px;padding:0;color:#aaa}
     #list button+button {font-size:18px}
+    @media (hover:hover) {
+      #list>div:not(:hover) button+button:not(:focus-visible) {opacity:0;pointer-events:none}
+    }
     aside h2 {font-size:13px;color:#999;font-weight:450;margin:22px 10px 6px}
     #problem {font-size:12px;padding:8px;color:#bbb}
     .collapsed aside {width:48px}
@@ -245,8 +248,10 @@
     </div>
   </main>
   <footer>
-    <span id="heard"></span>
-    <span id="progress" role="status" hidden>Working… · Esc to stop</span>
+    <div class="request">
+      <span id="heard"></span>
+      <span id="progress" role="status" aria-label="Working" hidden></span>
+    </div>
     <output>Connecting…</output>
     <form>
       <div id="listening" role="status">

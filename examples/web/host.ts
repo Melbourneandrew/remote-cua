@@ -308,6 +308,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     if (automated)
       console.log("Desktop request", Delivery[outcome], "frame", previous);
     const messages: Record<Delivery, string> = {
+      [Delivery.Completed]: "Done",
       [Delivery.Applied]: "Input sent",
       [Delivery.StepLimit]: "Stopped at the configured step limit.",
       [Delivery.Changed]: "The screen changed. Please try again.",
@@ -320,8 +321,8 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       [Delivery.Busy]: "Command skipped because another command was active.",
       [Delivery.NoVision]:
         "Visual commands need a model key. You can still click directly.",
-      [Delivery.NoTarget]:
-        "The model couldn’t identify a next action on this screen.",
+      [Delivery.FieldNotFound]: "Couldn’t locate the field. No text entered.",
+      [Delivery.NoTarget]: "The model chose to stop. What should it try next?",
     };
     if (automated && outcome === Delivery.Applied && vision) {
       for (let attempt = 0; attempt < 4; attempt++) {
