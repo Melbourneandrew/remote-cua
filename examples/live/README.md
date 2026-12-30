@@ -33,4 +33,9 @@ pnpm exec tsx examples/live/cloud-check.ts
 pnpm --filter @remote-cua/live exec tsx host.ts --vercel
 ```
 
-Stop the local demo first or choose another port with `LIVE_PORT`. The Vercel guest has a ten-minute limit. The host uses the [desktop image](https://vercel.com/changelog/stream-a-vercel-sandbox-desktop-to-your-browser-or-chat-client) and sends each gesture in a single HTTPS batch. The tested image reported WebRTC disabled. The viewer uses JPEG frames over the local socket.
+Stop the local demo first or choose another port with `LIVE_PORT`. The Vercel guest has a ten-minute limit. The host uses the [desktop image](https://vercel.com/changelog/stream-a-vercel-sandbox-desktop-to-your-browser-or-chat-client) and sends each gesture in a single HTTPS batch. The tested image reported WebRTC disabled. The viewer attempts H.264 over WebSocket with WebCodecs and falls back to JPEG. Native playback was verified locally on Docker. Cloud playback still needs verification.
+
+
+## Measure the native stream
+
+Run `pnpm exec tsx check.ts --voice --native` from examples/live on a fresh local guest with the browser disconnected. The headless receiver parses and acknowledges packets without rendering. The browser separately logs pointer release to next canvas draw in the host terminal. Neither metric proves that an arbitrary frame contains the intended result.

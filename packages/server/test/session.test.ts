@@ -81,6 +81,7 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
   assert.equal(closes, 0);
   pixels++;
   await frames.read();
+  session.audio(Uint8Array.of(3, 0));
   final("Further down please");
   await tick();
   assert.equal(await session.command("Keep going"), Delivery.Applied);
@@ -90,7 +91,7 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
     "Keep going",
   ]);
   assert.deepEqual(actions, [ActionKind.Scroll, ActionKind.Scroll]);
-  assert.deepEqual(packets, [1, 2]);
+  assert.deepEqual(packets, [1, 2, 3]);
   await session.close();
   await done;
   assert.equal(closes, 1);
@@ -114,4 +115,47 @@ test("a slow frame consumer does not build a backlog", async () => {
     },
   );
   assert.equal(captures, 2);
+});
+
+test("a delayed transcript binds to the spoken frame and cannot click the new one", async () => {
+  let value = 1;
+  const frames = new FrameSource(async () => Uint8Array.of(value));
+  await frames.read();
+  let finish!: (second: number) => void;
+  const results: Delivery[] = [];
+  const session = openDesktopSession({
+    frames,
+    onError: assert.fail,
+    dispatch: async () => assert.fail(),
+    onDelivery(result) {
+      results.push(result);
+    },
+    model: { propose: async () => assert.fail() },
+    speech: {
+      async open(signal, frame) {
+        return {
+          send() {},
+          async close() {},
+          commands: new ReadableStream<{ text: string; frameId: number }>({
+            start(out) {
+              finish = (second) =>
+                out.enqueue({ text: "click", frameId: frame(second)! });
+              signal.addEventListener("abort", () => out.close());
+            },
+          }),
+        };
+      },
+    },
+  });
+  const task = session.listen();
+  session.audio(new Uint8Array(1600));
+  await tick();
+  value++;
+  await frames.read();
+  session.audio(new Uint8Array(1600));
+  finish(0.05);
+  await tick();
+  assert.deepEqual(results, [Delivery.Changed]);
+  await session.close();
+  await task;
 });

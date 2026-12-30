@@ -118,7 +118,7 @@ export interface SpeechStream {
 export interface Transcriber {
   open(
     signal: AbortSignal,
-    currentFrameId: () => number | undefined,
+    currentFrameId: (endSecond?: number) => number | undefined,
     onPartial?: (text: string) => void,
   ): Promise<SpeechStream>;
 }

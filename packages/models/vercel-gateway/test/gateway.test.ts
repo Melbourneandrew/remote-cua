@@ -50,3 +50,11 @@ test("speech errors fail closed", async () => {
 test("do not silently use the machine's linked team", () => {
   assert.throws(() => gatewaySession({ apiKey: " " }), /credential/);
 });
+
+test("the speech adapter forwards segment end time in seconds", async () => {
+  async function* parts(): AsyncGenerator<TranscriptionStreamPart> {
+    yield { type: Event.Final, text: "click", endSecond: 1.25 };
+  }
+  const output = commandsFrom(parts(), (end) => (end === 1.25 ? 7 : 8));
+  assert.equal((await output.getReader().read()).value?.frameId, 7);
+});

@@ -45,7 +45,7 @@ const schema = z.object({ decision: z.enum(Decision), x: axis, y: axis });
 // Drain independently of inference so a final never gets stamped with a later frame.
 export function commandsFrom(
   parts: AsyncIterable<TranscriptionStreamPart>,
-  frame: () => number | undefined,
+  frame: (endSecond?: number) => number | undefined,
   onPartial?: (text: string) => void,
 ) {
   return new ReadableStream<{ text: string; frameId: number }>({
@@ -55,7 +55,7 @@ export function commandsFrom(
         if (part.type === Wire.Partial && part.text.trim())
           onPartial?.(part.text);
         if (part.type !== Wire.Final || !part.text.trim()) continue;
-        const frameId = frame();
+        const frameId = frame(part.endSecond);
         if (frameId === undefined) continue;
         if (!out.desiredSize)
           throw Error("Command backlog. Restart with fresh input.");

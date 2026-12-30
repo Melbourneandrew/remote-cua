@@ -26,7 +26,7 @@
       outline: none;
     }
     img,
-    video {
+    canvas {
       position: absolute;
       width: 100%;
       height: 100%;
@@ -191,12 +191,7 @@
     }
   </style>
   <main tabindex="0" aria-label="Remote desktop">
-    <img hidden alt="Remote revenue report" /><video
-      autoplay
-      muted
-      playsinline
-      hidden
-    ></video>
+    <img hidden alt="Remote revenue report" /><canvas hidden aria-label="Remote revenue report"></canvas>
     <div id="pointer" hidden>
       <svg width="26" height="28" viewBox="0 0 30 32">
         <path

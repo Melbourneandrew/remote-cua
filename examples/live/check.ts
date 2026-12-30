@@ -1,3 +1,4 @@
+import { parseMessage } from "screen-relay/protocol";
 import WebSocket from "ws";
 import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync as exec } from "node:child_process";
@@ -23,8 +24,25 @@ const send = (type: Message, data?: unknown) =>
 let ready = false,
   status = "",
   off = false;
+let sequence = 0,
+  utteranceEnd = 0;
 socket.on("message", (raw, binary) => {
-  if (binary) return;
+  if (binary) {
+    if (Buffer.isBuffer(raw) && raw[0] === 0x4e) {
+      const frame = parseMessage(raw);
+      assert.equal(frame.type, "frame");
+      assert.equal(frame.sequence, ++sequence);
+      send(Message.Drawn, sequence); // Headless receiver drops after parsing.
+      if (utteranceEnd && status === "Working…") {
+        console.log(
+          "Last voiced packet to next H264 packet during action (ms)",
+          Math.round(performance.now() - utteranceEnd),
+        );
+        utteranceEnd = 0;
+      }
+    }
+    return;
+  }
   const msg = JSON.parse(raw.toString());
   if (msg.type === Message.Ready) ready = true;
   if (msg.type === Message.MicOff) off = true;
@@ -71,22 +89,31 @@ async function speak(phrase: string) {
       ]),
       Buffer.alloc(192000),
     ]);
+    let last = audio.length - 2;
+    while (last > 0 && Math.abs(audio.readInt16LE(last)) < 300) last -= 2;
+    utteranceEnd = 0;
     status = "";
     for (
       let i = 0;
       i < audio.length && !/^Input sent/.test(status);
       i += 1600
     ) {
+      if (i <= last && i + 1600 > last) utteranceEnd = performance.now();
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
     await until(() => /^Input sent/.test(status));
   } finally {
+    utteranceEnd = 0;
     rmSync(dir, { recursive: true });
   }
 }
 try {
   await until(() => ready);
+  if (process.argv.includes("--native")) {
+    send(Message.Native);
+    await until(() => sequence > 0);
+  }
   if (process.argv.includes("--search")) {
     if (process.argv.includes("--voice")) {
       send(Message.Listen);

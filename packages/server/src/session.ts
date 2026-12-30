@@ -34,7 +34,17 @@ export function openDesktopSession(options: DesktopSessionOptions) {
   let closed = false;
   let listening: AbortController | undefined;
   let stream: SpeechStream | undefined;
-  let buffered: Uint8Array[] = [];
+  let buffered: { packet: Uint8Array; revision?: number }[] = [];
+  // PCM sample offsets share the transcriber clock. Keep metadata only.
+  let samples = 0;
+  const timeline: { end: number; revision?: number }[] = [];
+  function frameAt(endSecond?: number) {
+    if (!timeline.length) return frames.revision;
+    if (endSecond === undefined) return timeline.at(-1)?.revision;
+    const end = Math.round(endSecond * 16000);
+    if (end <= samples - 16000 * 30 || end <= 0) return -1;
+    return timeline.find((entry) => entry.end >= end)?.revision ?? -1;
+  }
   let bytes = 0;
   let task: Promise<void> | undefined;
 
@@ -42,7 +52,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     buffered = [];
     bytes = 0;
   }
-  function audio(pcm16mono16k: Uint8Array) {
+  function audio(pcm16mono16k: Uint8Array, revision = frames.revision) {
     if (!listening) return;
     if (!stream) {
       // Hold at most one second while the speech connection opens.
@@ -51,10 +61,16 @@ export function openDesktopSession(options: DesktopSessionOptions) {
         options.onStop?.();
         throw Error("Audio startup backlog");
       }
-      buffered.push(Uint8Array.from(pcm16mono16k));
+      buffered.push({ packet: Uint8Array.from(pcm16mono16k), revision });
       bytes += pcm16mono16k.length;
       return;
     }
+    samples += pcm16mono16k.length / 2;
+    if (timeline.length && timeline.at(-1)?.revision === revision)
+      timeline.at(-1)!.end = samples;
+    else timeline.push({ end: samples, revision });
+    while (timeline.length && timeline[0].end <= samples - 480000)
+      timeline.shift();
     stream.send({ kind: InputKind.Audio, at: performance.now(), pcm16mono16k });
   }
   function interrupt() {
@@ -86,16 +102,12 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     const { signal } = connection;
     let source: SpeechStream | undefined;
     try {
-      source = await provider.open(
-        signal,
-        () => frames.revision,
-        (text) => {
-          if (!signal.aborted) options.onPartial?.(text);
-        },
-      );
+      source = await provider.open(signal, frameAt, (text) => {
+        if (!signal.aborted) options.onPartial?.(text);
+      });
       if (signal.aborted) return;
       stream = source;
-      for (const packet of buffered) audio(packet);
+      for (const { packet, revision } of buffered) audio(packet, revision);
       clearAudio();
       options.onReady?.();
       for await (const item of source.commands) {
@@ -125,6 +137,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     listen() {
       if (closed || !speech) throw Error("Speech unavailable");
       if (!listening) {
+        samples = timeline.length = 0;
         listening = new AbortController();
         task = consume(listening, speech);
       }

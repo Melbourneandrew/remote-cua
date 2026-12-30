@@ -33,7 +33,7 @@ The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examp
 
 ## Stream inputs to the SDK
 
-The browser streams microphone PCM to the host. Independently, the SDK samples screen-relay on the guest and keeps the latest JPEG. The viewer can use WebRTC when available. The controller samples directly even when the viewer uses WebRTC. This avoids decoding a second video stream or capturing the local cursor overlay.
+The browser streams microphone PCM to the host. Independently, the SDK samples screen-relay on the guest and keeps the latest JPEG. The viewer uses H.264 over WebSocket with a JPEG fallback. The controller samples the guest directly. This avoids decoding a second video stream or capturing the local cursor overlay.
 
 ```ts
 import { FrameSource, openDesktopSession } from "@remote-cua/server"

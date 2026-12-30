@@ -1,9 +1,10 @@
+import { playback } from "./playback.js";
 import { meter } from "./meter.js";
 import { bindCursor, InterruptCause } from "@remote-cua/browser";
 import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
   img = document.querySelector("img")!,
-  video = document.querySelector("video")!,
+  canvas = document.querySelector("canvas")!,
   button = document.querySelector("button")!,
   input = document.querySelector("input")!,
   output = document.querySelector("output")!;
@@ -12,7 +13,7 @@ const heard = document.getElementById("heard")!,
 const waveform = meter(document.getElementById("bars")!);
 const socket = new WebSocket("ws://" + location.host + "/session");
 let cursor: ReturnType<typeof bindCursor> | undefined,
-  peer: RTCPeerConnection | undefined,
+  decoder: ReturnType<typeof playback>,
   epoch = 0;
 let audio: AudioContext | undefined,
   stream: MediaStream | undefined,
@@ -45,51 +46,33 @@ function interrupt(cause: InterruptCause) {
   mute();
   send(Message.Stop);
 }
+socket.binaryType = "arraybuffer";
+let pending: number | undefined;
+function drawn() {
+  if (pending !== undefined) {
+    send(Message.Latency, Math.round(performance.now() - pending));
+    pending = undefined;
+  }
+}
 function fallback() {
-  const old = peer;
-  peer = undefined;
-  old?.close();
-  video.hidden = true;
-  img.hidden = false;
+  decoder?.close();
+  decoder = undefined;
   send(Message.Fallback);
 }
-async function negotiate() {
-  const rtc = (peer = new RTCPeerConnection());
-  rtc.addTransceiver("video", { direction: "recvonly" });
-  rtc.createDataChannel("input");
-  rtc.createDataChannel("events");
-  rtc.onconnectionstatechange = () => {
-    if (
-      peer === rtc &&
-      ["disconnected", "failed"].includes(rtc.connectionState)
-    )
-      fallback();
-  };
-  rtc.ontrack = (e) => {
-    video.srcObject = new MediaStream([e.track]);
-  };
-  video.onplaying = () => {
-    if (peer === rtc) {
-      video.hidden = false;
-      img.hidden = true;
-      send(Message.Playing);
-    }
-  };
-  await rtc.setLocalDescription(await rtc.createOffer());
-  await new Promise<void>((resolve) => {
-    if (rtc.iceGatheringState === "complete") resolve();
-    rtc.onicegatheringstatechange = () => {
-      if (rtc.iceGatheringState === "complete") resolve();
-    };
-    setTimeout(resolve, 2000);
-  });
-  if (peer === rtc) send(Message.Offer, rtc.localDescription?.sdp);
-}
 socket.onmessage = ({ data: raw }) => {
-  if (raw instanceof Blob) {
+  if (raw instanceof ArrayBuffer) {
+    if (new Uint8Array(raw)[0] === 0x4e) {
+      decoder?.push(raw);
+      return;
+    }
     const next = URL.createObjectURL(new Blob([raw], { type: "image/jpeg" }));
+    img.onload = () => {
+      if (decoder) return;
+      img.hidden = false;
+      canvas.hidden = true;
+      drawn();
+    };
     img.src = next;
-    img.hidden = !video.hidden;
     URL.revokeObjectURL(url);
     url = next;
     return;
@@ -112,12 +95,23 @@ socket.onmessage = ({ data: raw }) => {
       output.value = data.vision
         ? "Enter a command · Esc to stop"
         : "Manual mode · Set a model key for visual commands";
-      if (data.rtc) void negotiate().catch(fallback);
+      if (data.native) {
+        decoder = playback(
+          canvas,
+          (sequence) => {
+            canvas.hidden = false;
+            img.hidden = true;
+            send(Message.Drawn, sequence);
+            drawn();
+          },
+          fallback,
+        );
+        if (decoder) send(Message.Native);
+      }
       break;
-    case Message.Answer:
-      void peer
-        ?.setRemoteDescription({ type: "answer", sdp: data })
-        .catch(fallback);
+    case Message.Fallback:
+      decoder?.close();
+      decoder = undefined;
       break;
     case Message.Point:
       if (data.epoch === epoch) cursor?.update(data);
@@ -148,7 +142,7 @@ socket.onmessage = ({ data: raw }) => {
 };
 socket.onclose = () => {
   mute();
-  peer?.close();
+  decoder?.close();
   cursor?.dispose();
   URL.revokeObjectURL(url);
   input.disabled = button.disabled = true;
@@ -227,6 +221,7 @@ surface.onpointerdown = (e) => {
 };
 surface.onpointerup = (e) => {
   const p = point(e);
+  if (down && p) pending = performance.now();
   if (down && p)
     send(Message.Manual, {
       ...down,

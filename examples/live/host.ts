@@ -1,3 +1,4 @@
+import { watchDesktop } from "./native.js";
 import { createServer } from "node:http";
 import { dockerDesktop, cloudDesktop } from "./provider.js";
 import { createComputer } from "remote-cua";
@@ -113,12 +114,32 @@ async function start(ws: WebSocket) {
       ws.send(JSON.stringify({ type, data }));
   };
   const status = (s: string) => send(Message.Status, s);
-  let running = true,
-    video = true,
-    epoch = 0,
-    sequence = 0,
-    offered = false,
-    rtcSession: string | undefined;
+  let epoch = 0,
+    sequence = 0;
+  let native: ReturnType<typeof watchDesktop> | undefined;
+  let tried = false;
+  let refresh: ReturnType<typeof setTimeout> | undefined;
+  let sampling = false;
+  function changed() {
+    if (!mic || refresh) return;
+    refresh = setTimeout(async () => {
+      refresh = undefined;
+      if (!native || !mic) return;
+      sampling = true;
+      try {
+        await frames.fresh();
+      } catch {
+        ws.close(1011);
+      } finally {
+        sampling = false;
+      }
+    }, 60);
+  }
+  function fallback() {
+    native?.close();
+    native = undefined;
+    send(Message.Fallback);
+  }
 
   let mic: AbortController | undefined;
   let micTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -186,41 +207,27 @@ async function start(ws: WebSocket) {
     mute();
     status("Stopped");
   }
-  const headers = {
-    Authorization: "Bearer " + token,
-    "Content-Type": "application/sdp",
-  };
-  function endRtc() {
-    if (rtcSession)
-      void fetch(relay + rtcSession, { method: "DELETE", headers }).catch(
-        () => {},
-      );
-    rtcSession = undefined;
-  }
-
   ws.on("close", () => {
-    running = false;
+    clearTimeout(refresh);
+    native?.close();
     stop();
     void session.close().catch(() => {});
     desktop.close();
-    endRtc();
   });
-  const rtc = !!(await desktop.capabilities()).rtc;
-  console.log("Viewer RTC capability", rtc);
   await frames.read();
   send(Message.Ready, {
     width,
     height,
-    rtc,
+    native: true,
     voice: !!gateway,
     vision: !!vision,
   });
   void session
     .streamFrames(
-      () => (video ? 110 : mic ? 250 : undefined),
+      () => (native ? undefined : 110),
       (jpeg) => {
         if (
-          video &&
+          !native &&
           ws.readyState === WebSocket.OPEN &&
           ws.bufferedAmount < 128000
         )
@@ -288,6 +295,7 @@ async function start(ws: WebSocket) {
   async function listen() {
     if (!gateway || mic) return;
     const now = (mic = new AbortController());
+    if (native) changed();
     micTimeout = setTimeout(() => {
       if (mic !== now) return;
       stop();
@@ -309,7 +317,12 @@ async function start(ws: WebSocket) {
     void (async () => {
       if (binary) {
         if (Buffer.isBuffer(raw) && raw.length <= 6400 && raw.length % 2 === 0)
-          session.audio(raw);
+          session.audio(
+            raw,
+            native && (!native.caughtUp || sampling || refresh)
+              ? -1
+              : frames.revision,
+          );
         return;
       }
       const { type, data } = JSON.parse(raw.toString());
@@ -319,50 +332,30 @@ async function start(ws: WebSocket) {
         session.interrupt();
         return;
       }
-      if (type === Message.Fallback) {
-        video = true;
-        endRtc();
+      if (type === Message.Fallback) return fallback();
+      if (type === Message.Native && !tried) {
+        tried = true;
+        native = watchDesktop(
+          lease.desktop,
+          ws,
+          width,
+          height,
+          changed,
+          fallback,
+        );
         return;
       }
-      if (type === Message.Playing && rtcSession) {
-        console.log("WebRTC playback confirmed");
-        video = false;
+      if (type === Message.Drawn) {
+        if (data === 1 && native) console.log("H.264 first frame drawn");
+        native?.acknowledge(data);
         return;
       }
-      if (
-        type === Message.Offer &&
-        rtc &&
-        !offered &&
-        typeof data === "string"
-      ) {
-        offered = true;
-        const res = await fetch(relay + "/rtc?view=1", {
-          method: "POST",
-          headers,
-          body: data,
-          redirect: "error",
-          signal: AbortSignal.timeout(10000),
-        }).catch(() => undefined);
-        if (!res) {
-          console.log("RTC negotiation unavailable. Continuing JPEG delivery.");
-          return;
-        }
-        if (!res.ok) {
-          console.log("RTC offer rejected", res.status);
-          return;
-        }
-        const location = res.headers.get("location");
-        rtcSession =
-          location && /^\/rtc\/sessions\/\d+$/.test(location)
-            ? location
-            : "/rtc/session";
-        if (!running) {
-          endRtc();
-          return;
-        }
-        send(Message.Answer, await res.text());
-        return;
-      }
+      if (type === Message.Latency && Number.isSafeInteger(data))
+        console.log(
+          "Pointer up to next draw (ms)",
+          native ? "H264" : "JPEG",
+          data,
+        );
       if (type === Message.Listen) return listen();
       if (type === Message.Manual && valid(data)) {
         const p = { x: data.x, y: data.y };
@@ -391,7 +384,9 @@ async function start(ws: WebSocket) {
       if (type === Message.Command && typeof data === "string") {
         if (data.length > 200)
           return status("Command too long. Use up to 200 characters.");
-        return session.command(data);
+        const owner = epoch;
+        if (native) await frames.read();
+        if (owner === epoch) return session.command(data);
       }
     })().catch(reportError);
   });
