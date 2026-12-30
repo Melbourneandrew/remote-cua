@@ -60,7 +60,9 @@ async function until(fn: () => boolean) {
 async function next(type: Message, data: unknown) {
   status = "";
   send(type, data);
-  await until(() => status.startsWith("Input sent"));
+  await until(
+    () => status.startsWith("Done") || status.startsWith("Input sent"),
+  );
   await delay(300);
 }
 async function speak(phrase: string) {
@@ -94,16 +96,12 @@ async function speak(phrase: string) {
     while (last > 0 && Math.abs(audio.readInt16LE(last)) < 300) last -= 2;
     utteranceEnd = 0;
     status = "";
-    for (
-      let i = 0;
-      i < audio.length && !status.startsWith("Input sent");
-      i += 1600
-    ) {
+    for (let i = 0; i < audio.length && !status.startsWith("Done"); i += 1600) {
       if (i <= last && i + 1600 > last) utteranceEnd = performance.now();
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => status.startsWith("Input sent"));
+    await until(() => status.startsWith("Done"));
   } finally {
     utteranceEnd = 0;
     rmSync(dir, { recursive: true });
@@ -139,7 +137,7 @@ try {
       await speak("Select last month.");
       assert.equal(state().range, "Last month");
       await speak("Select last month.");
-      assert.match(status, /no visible change/);
+      assert.equal(state().range, "Last month");
       assert(!off);
       send(Message.Stop);
       await until(() => off);

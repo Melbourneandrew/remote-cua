@@ -1,4 +1,10 @@
-import type { Predictor, Point, DesktopModel } from "remote-cua";
+import {
+  desktopMessages,
+  type Predictor,
+  type Point,
+  type DesktopModel,
+  type Screen,
+} from "remote-cua";
 
 export enum ReasoningEffort {
   Minimal = "minimal",
@@ -13,7 +19,107 @@ enum Decision {
 }
 enum Role {
   System = "system",
+  Assistant = "assistant",
+  Tool = "tool",
   User = "user",
+}
+enum Tool {
+  Function = "function",
+  Act = "act",
+  Required = "required",
+}
+function readAct(message: unknown) {
+  if (
+    !message ||
+    typeof message !== "object" ||
+    !("role" in message) ||
+    message.role !== Role.Assistant ||
+    !("tool_calls" in message) ||
+    !Array.isArray(message.tool_calls) ||
+    message.tool_calls.length !== 1
+  )
+    throw Error("Expected one Cerebras act call");
+  const call = message.tool_calls[0] as
+    | {
+        id?: unknown;
+        type?: unknown;
+        function?: { name?: unknown; arguments?: unknown };
+      }
+    | undefined;
+  if (
+    !call?.id ||
+    typeof call.id !== "string" ||
+    call.type !== Tool.Function ||
+    call.function?.name !== Tool.Act ||
+    typeof call.function.arguments !== "string"
+  )
+    throw Error("Invalid Cerebras act call");
+  return { id: call.id, args: call.function.arguments };
+}
+function content(text: string, frame?: Screen) {
+  return frame
+    ? [
+        { type: Part.Text, text },
+        {
+          type: Part.Image,
+          image_url: {
+            url:
+              "data:image/jpeg;base64," +
+              Buffer.from(frame.jpeg).toString("base64"),
+          },
+        },
+      ]
+    : text;
+}
+function payload(input: Parameters<DesktopModel>[0], model: Model) {
+  const messages: unknown[] = [{ role: Role.System, content: input.system }];
+  const user = (text: string, frame?: Screen) =>
+    messages.push({ role: Role.User, content: content(text, frame) });
+  if (!input.conversation) {
+    user(input.command, input.screen);
+    return {
+      messages,
+      response_format: {
+        type: Format.Schema,
+        json_schema: {
+          name: "desktop_action",
+          strict: true,
+          schema: input.schema,
+        },
+      },
+    };
+  }
+  desktopMessages(
+    input,
+    user,
+    (assistant, receipt, frame) => {
+      const { id } = readAct(assistant);
+      messages.push(assistant, {
+        role: Role.Tool,
+        tool_call_id: id,
+        content: content(receipt, model === Model.Qwen ? undefined : frame),
+      });
+      // Shared Qwen only supports images in user messages.
+      if (frame && model === Model.Qwen) user("Updated screen", frame);
+    },
+    10,
+  );
+  return {
+    messages,
+    tools: [
+      {
+        type: Tool.Function,
+        function: {
+          name: Tool.Act,
+          description: input.toolDescription,
+          parameters: input.schema,
+          strict: false,
+        },
+      },
+    ],
+    tool_choice: Tool.Required,
+    parallel_tool_calls: false,
+  };
 }
 enum Part {
   Image = "image_url",
@@ -100,13 +206,8 @@ export function cerebras({
   onRetry?: (delayMs: number) => void;
 }): Predictor & { propose: DesktopModel } {
   if (!apiKey.trim()) throw Error("Missing Cerebras API key");
-  const propose: DesktopModel = async ({
-    command,
-    screen,
-    signal,
-    system,
-    schema,
-  }) => {
+  const propose: DesktopModel = async (input) => {
+    const { signal, command } = input;
     signal.throwIfAborted();
     if (!command.trim()) return null;
     const send = () =>
@@ -122,30 +223,7 @@ export function cerebras({
           model,
           reasoning_effort: reasoningEffort,
           max_completion_tokens: maxCompletionTokens,
-          messages: [
-            {
-              role: Role.System,
-              content: system,
-            },
-            {
-              role: Role.User,
-              content: [
-                { type: Part.Text, text: command },
-                {
-                  type: Part.Image,
-                  image_url: {
-                    url:
-                      "data:image/jpeg;base64," +
-                      Buffer.from(screen.jpeg).toString("base64"),
-                  },
-                },
-              ],
-            },
-          ],
-          response_format: {
-            type: Format.Schema,
-            json_schema: { name: "desktop_action", strict: true, schema },
-          },
+          ...payload(input, model),
         }),
       });
     let res = await send();
@@ -177,6 +255,11 @@ export function cerebras({
       choice && typeof choice === "object" && "message" in choice
         ? choice.message
         : undefined;
+    if (input.conversation) {
+      const action: unknown = JSON.parse(readAct(message).args);
+      input.onAssistant?.(message);
+      return action;
+    }
     if (
       !message ||
       typeof message !== "object" ||

@@ -63,3 +63,60 @@ test("structured desktop proposals honor the same provider pin", async (t) => {
   assert.ok(bodies[0].includes("Switch to last month"));
   assert.ok(bodies[0].includes(Buffer.from(screen.jpeg).toString("base64")));
 });
+
+enum Wire {
+  Act = "act",
+  Assistant = "assistant",
+  ToolCall = "tool-call",
+  Tool = "tool",
+  Required = "required",
+}
+test("Gateway act keeps the original call ID and tool result image", async (t) => {
+  const { screen } = fixture(800, 0.2, 0.5);
+  const bodies: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: unknown, init: RequestInit) => {
+      assert(typeof init.body === "string");
+      bodies.push(init.body);
+      return new Response("unavailable", { status: 503 });
+    },
+  );
+  const assistant = {
+    role: Wire.Assistant,
+    content: [
+      {
+        type: Wire.ToolCall,
+        toolName: Wire.Act,
+        toolCallId: "previous",
+        input: {},
+      },
+    ],
+  };
+  const { propose } = gatewaySession({ apiKey: "offline" });
+  await assert.rejects(
+    propose({
+      command: "Inspect",
+      system: "stable",
+      screen,
+      signal: AbortSignal.timeout(3000),
+      schema: {},
+      toolDescription: "Use this tool",
+      conversation: [
+        { command: "Inspect", assistant, result: "Moved", screen },
+      ],
+    }),
+  );
+  assert.equal(bodies.length, 1);
+  const body = JSON.parse(bodies[0]!);
+  assert.equal(body.tools.length, 1);
+  assert.equal(body.tools[0].name, Wire.Act);
+  assert.equal(body.toolChoice.type, Wire.Required);
+  const last = body.prompt.at(-1);
+  assert.equal(last.role, Wire.Tool);
+  assert.equal(last.content[0].toolCallId, "previous");
+  assert.ok(
+    JSON.stringify(last).includes(Buffer.from(screen.jpeg).toString("base64")),
+  );
+});

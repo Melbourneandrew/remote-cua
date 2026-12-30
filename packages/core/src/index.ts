@@ -237,10 +237,23 @@ export const openSession = openPointSession;
 export * from "./provider.js";
 
 // Model output stays untrusted until the controller validates the proposal.
+export interface DesktopTurn {
+  command?: string;
+  screen: Screen;
+  assistant: unknown;
+  result: string;
+  terminal?: boolean;
+}
+
 export type DesktopModel = (request: {
+  conversation?: readonly DesktopTurn[];
+  newCommand?: boolean;
+  toolDescription?: string;
+  onAssistant?: (message: unknown) => void;
   command: string;
   screen: Screen;
   signal: AbortSignal;
   system: string;
   schema: Record<string, unknown>;
 }) => Promise<unknown>;
+export { desktopMessages } from "./messages.js";

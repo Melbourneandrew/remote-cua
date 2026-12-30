@@ -1,7 +1,8 @@
 import { validateExecution, type ExecutionOptions } from "./execution.js";
-import { plan, confirmFocus, type GestureRecord } from "./plan.js";
+import { plan } from "./plan.js";
 import {
   type DesktopModel,
+  type DesktopTurn,
   InputKind,
   type Screen,
   type Point,
@@ -143,20 +144,12 @@ export enum Delivery {
   Busy,
   NoVision,
   NoTarget,
-  FocusUnconfirmed,
-  StepLimit,
-  FieldNotFound,
-  Denied,
+  StepLimit = 8,
+  Denied = 10,
   Completed,
 }
 export interface DesktopPlanner {
   propose: DesktopModel;
-  refineField?: (
-    command: string,
-    screen: Screen,
-    at: Point,
-    signal: AbortSignal,
-  ) => Promise<Point | null>;
 }
 export type Dispatch = (action: Action, signal: AbortSignal) => Promise<void>;
 export type { ExecutionOptions, ApplicationPolicy } from "./execution.js";
@@ -166,10 +159,9 @@ export function controller(
   backend?: Predictor | DesktopPlanner,
   execution: ExecutionOptions = {},
 ) {
+  const conversation: DesktopTurn[] = [];
   const { maxSteps, policy } = validateExecution(execution);
   const model = backend && "propose" in backend ? backend.propose : undefined;
-  const refineField =
-    backend && "refineField" in backend ? backend.refineField : undefined;
   const predictor = backend && "predict" in backend ? backend : undefined;
   let active: AbortController | undefined;
   let initialRevision: number | undefined;
@@ -178,21 +170,26 @@ export function controller(
       return initialRevision;
     },
     stop() {
-      active?.abort();
+      const job = active;
+      active = undefined;
+      job?.abort();
+    },
+    clearHistory() {
+      if (active) throw Error("Interrupt the command before clearing history");
+      conversation.length = 0;
     },
     async run(command: string | Action, expected?: number) {
       if (active) return Delivery.Busy;
       const job = (active = new AbortController());
       try {
         const current = await frames.read();
+        job.signal.throwIfAborted();
         initialRevision = current.frameId;
         if (expected !== undefined && expected !== current.frameId)
           return Delivery.Changed;
         job.signal.throwIfAborted();
         if (model && typeof command === "string") {
-          const history: GestureRecord[] = [];
           let screen = current;
-          // A field edit is one step, including refinement and focus checks.
           for (let step = 1; ; step++) {
             job.signal.throwIfAborted();
             const proposal = await plan(
@@ -200,68 +197,54 @@ export function controller(
               command,
               screen,
               job.signal,
-              history,
+              conversation,
+              step === 1,
               policy?.instructions,
             );
             if (!proposal) return Delivery.Rejected;
-            const first = proposal.actions[0];
-            if (!first && !proposal.done) return Delivery.NoTarget;
-            if (
-              refineField &&
-              first?.kind === ActionKind.Click &&
-              proposal.actions.length > 1
-            ) {
-              const at = await refineField(
-                command,
-                screen,
-                first.at,
-                job.signal,
-              );
-              job.signal.throwIfAborted();
-              if (!at || !valid(at)) return Delivery.FieldNotFound;
-              first.at = at;
-            }
             const latest = await frames.fresh();
-            // Nothing has been dispatched yet. Replan without recording the stale gesture.
+            job.signal.throwIfAborted();
+            const record = (result: string, terminal = false) => {
+              conversation.push({
+                ...(step === 1 ? { command } : {}),
+                screen,
+                assistant: proposal.assistant,
+                result,
+                terminal,
+              });
+              // Keep the event log. Release old JPEG buffers independently of text.
+              const index = conversation.length - 11;
+              const old = conversation[index];
+              if (old)
+                conversation[index] = {
+                  ...old,
+                  screen: { ...old.screen, jpeg: new Uint8Array() },
+                };
+            };
             if (latest.frameId !== screen.frameId) {
+              record("Skipped. The screen changed before execution.");
               if (step === maxSteps) return Delivery.StepLimit;
               screen = latest;
               continue;
             }
-            if (proposal.done) return Delivery.Completed;
-            if (policy?.allow && policy.allow(proposal.actions) !== true)
+            if (!proposal.actions.length) {
+              record(
+                proposal.done ? "Completed." : "Stopped without further input.",
+                true,
+              );
+              return proposal.done ? Delivery.Completed : Delivery.NoTarget;
+            }
+            if (policy?.allow && policy.allow(proposal.actions) !== true) {
+              record("Denied by the application.", true);
               return Delivery.Denied;
+            }
             for (const action of proposal.actions) {
               job.signal.throwIfAborted();
               await dispatch(action, job.signal);
               job.signal.throwIfAborted();
-              if (
-                action.kind === ActionKind.Click &&
-                proposal.actions.length > 1
-              ) {
-                await new Promise((resolve) => setTimeout(resolve, 100));
-                job.signal.throwIfAborted();
-                const focused = await frames.fresh();
-                if (focused.frameId === screen.frameId)
-                  return Delivery.FocusUnconfirmed;
-                if (
-                  !(await confirmFocus(
-                    model,
-                    command,
-                    focused,
-                    job.signal,
-                    action.at.x,
-                    action.at.y,
-                  ))
-                )
-                  return Delivery.FocusUnconfirmed;
-                if ((await frames.fresh()).frameId !== focused.frameId)
-                  return Delivery.Changed;
-              }
             }
-            if (!proposal.more) return Delivery.Applied;
+            record("Input sent.");
             if (step === maxSteps) return Delivery.StepLimit;
-            history.push(proposal);
             await new Promise((resolve) => setTimeout(resolve, 150));
             job.signal.throwIfAborted();
             screen = await frames.fresh();

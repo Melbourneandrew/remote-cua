@@ -1,4 +1,3 @@
-import { validateExecution } from "./execution.js";
 import { InputKind, type SpeechStream, type Transcriber } from "remote-cua";
 import {
   controller,
@@ -47,7 +46,12 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     tail = pending.catch(() => {});
     return pending;
   }
-  const execution = validateExecution(options);
+  const control = controller(
+    frames,
+    (action, signal) => enqueue(dispatch, action, signal),
+    model,
+    options,
+  );
   let active: AbortController | undefined;
   let closed = false;
   let listening: AbortController | undefined;
@@ -103,12 +107,6 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     }
     if (active) return Delivery.Busy;
     const job = (active = new AbortController());
-    const control = controller(
-      frames,
-      (action, signal) => enqueue(dispatch, action, signal),
-      model,
-      execution,
-    );
     const cancel = () => control.stop();
     job.signal.addEventListener("abort", cancel, { once: true });
     try {
@@ -214,6 +212,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     async close() {
       closed = true;
       stop();
+      control.clearHistory();
       await Promise.all([task, tail]);
     },
   };

@@ -5,7 +5,9 @@ description: The model sees the full request and the screen. The controller vali
 
 ## Give a goal
 
-Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot after each gesture that requests another step. By default, the model sets `more: false` on its final gesture. There is no step or repetition cap unless you configure one. A looping model can keep incurring charges until interrupted. “Input sent” means the relay received the events. Check the result on screen.
+Try **Search accounts for Fieldwork**. The controller sends the goal and the current screen. The model calls one tool, `act`. The controller executes the gesture and automatically includes a fresh screenshot in the result. The model can choose another gesture, finish with `done` or stop with `abstain`. No separate observation action is required.
+
+The system message stays fixed. Each connected desktop session appends user commands, assistant calls and results in order. A reconnect starts a new conversation. On Cerebras the newest ten images, including the current screen, travel with the conversation. Older text and action records stay available. See [design precedents and limits](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/agent-loop.md).
 
 ## Application policy
 
@@ -35,7 +37,7 @@ Pass `maxSteps` to `openDesktopSession` to limit each typed or spoken command in
 const session = openDesktopSession({ frames, speech, model, dispatch, onError, maxSteps: 20 })
 ```
 
-Use a positive integer. Each planning attempt counts once, including retries after the screen changes. Target refinement and focus checks belong to the same step, so a field edit can use multiple model calls. A final gesture on the last allowed step returns `Delivery.Applied`. If another step is needed, the SDK returns `Delivery.StepLimit`. Manual input is independent.
+Use a positive integer. Each planning attempt counts once, including stale-screen retries and terminal decisions. If the last attempt dispatches input without a terminal decision, the result is `Delivery.StepLimit`. Manual input is independent. The default is unlimited, so a looping model can incur charges until interrupted.
 
 ## Command status
 
@@ -47,7 +49,7 @@ The web demo enables `retryRateLimit: true` on the Cerebras adapter. A throttled
 
 ## Model tools
 
-The live controller requests one structured response with each screenshot. These are the action names the model can return.
+The model calls `act` with an `action` and the arguments needed by that gesture. The controller validates the arguments before input.
 
 | Action | Effect |
 | --- | --- |
@@ -56,20 +58,18 @@ The live controller requests one structured response with each screenshot. These
 | `scroll_up`, `scroll_down` | Send three wheel steps at a point |
 | `type` | Type into the currently focused control |
 | `press` | Send one supported key or Ctrl+A |
-| `fill`, `fill_and_enter` | Click a field, check focus, select all, replace text and optionally press Enter |
-| `clear` | Click an editable field, verify focus, then select all and press Backspace without submitting |
+| `fill`, `fill_and_enter` | Click a field, select all, replace text and optionally press Enter |
+| `clear` | Click an editable field, then select all and press Backspace without submitting |
 | `done` | Report that the model sees the requested result, without further input |
 | `abstain` | Stop without another input |
 
-Text must exclude ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. The model can continue after Enter, a search or clearing a field. There is no general shell, browser DOM or file tool.
+Use normalized coordinates from 0 to 1000 on each axis. The screenshot keeps its original proportions. Pointer actions require both coordinates and drag requires a destination. Text must exclude ASCII control characters.
 
-A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
-
-The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/web/host.ts) uses [openDesktopSession](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/server/src/session.ts) from `@remote-cua/server`. Reserve `openPointSession` (formerly `openSession`) for coordinate benchmarks. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
+A field edit performs the click and keyboard sequence directly. No model checks focus between those events. A missed click can therefore send text or Enter to the wrong control. Use synthetic data on an isolated desktop. To inspect focus before typing, the model can click, receive the updated screen and then call `type`. A completion decision is the model’s assessment.
 
 ## Where the actions came from
 
-[LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) supports coordinate clicks, typing into a named field, keys and scrolling. [Freefall’s live tools](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L115-L165) group commands under `act` and resolve targets with descriptions or references. The twelve JSON choices here are specific to remote-cua. We split scrolling by direction and added field replacement with optional submission and a visual focus check.
+[LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) supports coordinate clicks, typing into a named field, keys and scrolling. [Freefall’s live tools](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L115-L165) group commands under `act` and resolve targets with descriptions or references. Our single tool supports direct coordinates, field replacement and explicit completion.
 
 ## Stream inputs to the SDK
 

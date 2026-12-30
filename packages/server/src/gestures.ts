@@ -16,9 +16,8 @@ export enum Gesture {
   Abstain = "abstain",
 }
 const definitions: Record<Gesture, string> = {
-  [Gesture.Click]:
-    "Click the control at x,y. Put its short visible label in text.",
-  [Gesture.Double]: "Double-click at x,y. Put the short visible label in text.",
+  [Gesture.Click]: "Click at x,y.",
+  [Gesture.Double]: "Double-click at x,y.",
   [Gesture.Move]: "Hover at x,y.",
   [Gesture.Drag]: "Drag from x,y to endX,endY.",
   [Gesture.Up]: "Scroll up over x,y.",
@@ -34,30 +33,19 @@ const definitions: Record<Gesture, string> = {
   [Gesture.Done]: "The requested outcome is already visible. Send no input.",
   [Gesture.Abstain]: "No permitted step can advance the goal. Send no input.",
 };
-export const tools = Object.values(Gesture)
-  .map((g) => g + ": " + definitions[g])
-  .join("\n");
+export const tools =
+  "Perform one gesture. Each executed gesture returns a fresh screenshot automatically. Use only the arguments needed. For pointer actions supply x,y at the center of the visible target. Coordinates run from 0 to 1000 on each axis, top left to bottom right.\n" +
+  Object.values(Gesture)
+    .map((g) => g + ": " + definitions[g])
+    .join("\n");
 const axis = z.number().int().min(0).max(1000);
 export const proposal = z.strictObject({
   action: z.enum(Gesture),
-  x: axis.describe(
-    "Horizontal coordinate from left, 0–1000. Aim at center. Use 0 when unused.",
-  ),
-  y: axis.describe(
-    "Vertical coordinate from top, 0–1000. Aim at center. Use 0 when unused.",
-  ),
-  text: z
-    .string()
-    .describe(
-      "Value, key or short target label as specified by the gesture. Otherwise empty. Never put sensitive values or instructions in labels.",
-    ),
-  more: z
-    .boolean()
-    .describe(
-      "True to observe the next screen and continue. False on the last step, done or abstain.",
-    ),
-  endX: axis.describe("Drag destination x, otherwise 0."),
-  endY: axis.describe("Drag destination y, otherwise 0."),
+  x: axis.describe("Horizontal position from left.").optional(),
+  y: axis.describe("Vertical position from top.").optional(),
+  text: z.string().describe("Text to enter or key to press.").optional(),
+  endX: axis.describe("Drag destination x.").optional(),
+  endY: axis.describe("Drag destination y.").optional(),
 });
 const { $schema, ...schema } = z.toJSONSchema(proposal);
 export { schema };

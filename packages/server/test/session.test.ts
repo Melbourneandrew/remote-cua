@@ -9,6 +9,7 @@ import {
 } from "../src/index.js";
 
 enum Tool {
+  Done = "done",
   Scroll = "scroll_down",
 }
 const scroll = {
@@ -18,7 +19,6 @@ const scroll = {
   text: "",
   endX: 0,
   endY: 0,
-  more: false,
 };
 
 test("streamed audio, interruption, fresh frames and typed commands share one SDK session", async () => {
@@ -32,7 +32,11 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
   let closes = 0;
+  const completed = gate();
   const session = openDesktopSession({
+    onDelivery() {
+      completed.resolve();
+    },
     frames,
     onError: assert.fail,
     dispatch: async (a) => {
@@ -60,7 +64,9 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
       },
     },
     model: {
-      async propose({ command, screen }) {
+      async propose({ command, screen, newCommand, conversation }) {
+        if (!newCommand) return { action: Tool.Done };
+        if (requests.length === 2) assert.equal(conversation?.length, 2);
         requests.push(command);
         assert.equal(screen.jpeg[0], pixels);
         if (requests.length === 1) await pending;
@@ -84,8 +90,9 @@ test("streamed audio, interruption, fresh frames and typed commands share one SD
   await frames.read();
   session.audio(Uint8Array.of(3, 0));
   final("Further down please");
+  await completed.promise;
   await tick();
-  assert.equal(await session.command("Keep going"), Delivery.Applied);
+  assert.equal(await session.command("Keep going"), Delivery.Completed);
   assert.deepEqual(requests, [
     "Show more",
     "Further down please",
@@ -238,7 +245,8 @@ test("late completion cannot clear a replacement command, including during deliv
     },
     dispatch: async () => {},
     model: {
-      async propose({ command }) {
+      async propose({ command, newCommand }) {
+        if (!newCommand) return { action: Tool.Done };
         if (command === Command.Old) await old.promise;
         if (command === Command.Error) throw Error("provider failure");
         return scroll;
@@ -258,7 +266,7 @@ test("late completion cannot clear a replacement command, including during deliv
   assert.equal(await session.command("duplicate"), Delivery.Busy);
   assert.deepEqual(events, [true, false, true]);
   checking.resolve();
-  assert.equal(await next, Delivery.Applied);
+  assert.equal(await next, Delivery.Completed);
   await assert.rejects(session.command(Command.Error), /provider failure/);
   assert.deepEqual(events, [true, false, true, false, true, false]);
   await session.close();
@@ -336,15 +344,15 @@ test("optional step limit resets per command and respects model completion at th
       async propose() {
         calls++;
         assert.ok(calls <= 4);
-        return { ...scroll, more: calls !== 4 };
+        return calls === 4 ? { action: Tool.Done } : scroll;
       },
     },
   });
   assert.equal(await session.command("keep scrolling"), Delivery.StepLimit);
   assert.equal(calls, 2);
-  assert.equal(await session.command("scroll twice"), Delivery.Applied);
+  assert.equal(await session.command("scroll once"), Delivery.Completed);
   assert.equal(calls, 4);
-  assert.deepEqual(results, [Delivery.StepLimit, Delivery.Applied]);
+  assert.deepEqual(results, [Delivery.StepLimit, Delivery.Completed]);
   await session.close();
 });
 
@@ -376,16 +384,17 @@ test("planner policies stay local to the application, with or without a step cap
       dispatch: async () => {},
       onError: assert.fail,
       model: {
-        async propose({ system, schema }) {
+        async propose({ system, schema, toolDescription }) {
           assert.equal(system.includes(instructions), !!options.policy);
           assert.doesNotMatch(system, /job application|demo desktop|listings/i);
-          assert.match(system, /scroll_down: Scroll down/);
-          assert.match(JSON.stringify(schema), /Horizontal coordinate/);
-          return { ...scroll, more: false };
+          assert.doesNotMatch(system, /scroll_down/);
+          assert.match(toolDescription!, /scroll_down: Scroll down/);
+          assert.match(JSON.stringify(schema), /Horizontal position/);
+          return { action: Tool.Done };
         },
       },
     });
-    assert.equal(await session.command("Scroll"), Delivery.Applied);
+    assert.equal(await session.command("Scroll"), Delivery.Completed);
     await session.close();
   }
 });

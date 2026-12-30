@@ -1,4 +1,3 @@
-import { fieldCrop } from "./grounding.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -11,8 +10,8 @@ import type { InputEvent } from "screen-relay/protocol";
 import { deliver } from "./input.js";
 
 // Explicit fixture names keep this test independent of the prompt and decoder.
-const base = { x: 250, y: 750, text: "", endX: 900, endY: 100, more: false };
-async function execute(action: string, text = "", focus = true) {
+const base = { x: 250, y: 750, text: "", endX: 900, endY: 100 };
+async function execute(action: string, text = "") {
   const events: InputEvent[] = [];
   const session = {
     async input(e: InputEvent) {
@@ -25,9 +24,8 @@ async function execute(action: string, text = "", focus = true) {
     onError: assert.fail,
     dispatch: (a, signal) => deliver(session, a, signal, () => {}),
     model: {
-      async propose({ schema }) {
-        if ("focused" in (schema.properties as object))
-          return { focused: focus };
+      async propose({ newCommand }) {
+        if (!newCommand) return { action: "done" };
         return { ...base, action, text };
       },
     },
@@ -64,7 +62,7 @@ test("structured gestures produce the expected screen-relay wire events", async 
     ],
   })) {
     const { events, outcome } = await execute(action, "a");
-    assert.equal(outcome, Delivery.Applied, action);
+    assert.equal(outcome, Delivery.Completed, action);
     assert.deepEqual(
       events.map((e) => e.type),
       types,
@@ -90,7 +88,7 @@ test("structured gestures produce the expected screen-relay wire events", async 
 test("every supported key encodes and forbidden chords never reach the relay", async () => {
   for (const key of Object.values(Key)) {
     const { events, outcome } = await execute("press", key);
-    assert.equal(outcome, Delivery.Applied);
+    assert.equal(outcome, Delivery.Completed);
     assert.deepEqual(
       events.map((e) => e.type),
       key === Key.SelectAll
@@ -107,30 +105,6 @@ test("every supported key encodes and forbidden chords never reach the relay", a
     );
   }
 });
-test("unconfirmed focus prevents selecting, typing and submitting", async () => {
-  const { events, outcome } = await execute("fill_and_enter", "secret", false);
-  assert.equal(outcome, Delivery.FocusUnconfirmed);
-  assert.deepEqual(
-    events.map((e) => e.type),
-    ["pointerMove", "buttonDown", "buttonUp"],
-  );
-});
-
-test("field zoom maps local centers and edge points to the original frame", () => {
-  const center = fieldCrop(1280, 720, { x: 0.5, y: 0.5 });
-  assert.deepEqual(center.project({ x: 0.5, y: 0.5 }), { x: 0.5, y: 0.5 });
-  assert.deepEqual(
-    fieldCrop(1280, 720, { x: 1, y: 1 }).project({ x: 1, y: 1 }),
-    { x: 1, y: 1 },
-  );
-  assert.deepEqual(fieldCrop(160, 90, { x: 0, y: 0 }).region, {
-    left: 0,
-    top: 0,
-    width: 90,
-    height: 90,
-  });
-});
-
 test("visible completion finishes without another gesture", async () => {
   const { outcome, events } = await execute("done");
   assert.equal(outcome, Delivery.Completed);

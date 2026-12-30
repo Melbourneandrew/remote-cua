@@ -37,9 +37,9 @@ The browser connects to one trusted server. Its WebSocket host forwards video an
 sequenceDiagram
     participant B as Browser
     participant S as Server SDK
-    participant D as Sandbox
-    participant T as Grok STT
-    participant M as Inkling
+    participant D as Agent sandbox
+    participant T as Transcriber
+    participant M as Vision model
     par View desktop
         D->>S: H.264 video
         S->>B: Forward video
@@ -57,13 +57,15 @@ sequenceDiagram
     D-->>S: Screenshot
     opt Revision still matches
         S->>M: Full request + screenshot
-        M-->>S: Proposed click
+        M-->>S: act(click, x, y)
         S->>D: Recheck screen
         D-->>S: Fresh screenshot
         alt Unchanged and no interruption
             S->>D: Click
             D-->>S: Updated video
             S-->>B: Display result
+            S->>M: Tool result with updated screenshot
+            M-->>S: act(done) or next gesture
         else Screen changed or user interrupted
             S->>S: Discard click
         end
@@ -76,11 +78,9 @@ The live host sends the full final utterance or typed request and a screenshot t
 
 [LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) chooses gestures from a goal and the screen, including clicks, field entry and keys. Its [speech handler](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/agent.py#L690-L725) also handles instant commands. [Freefall’s planner](https://github.com/walidboulanouar/freefall/blob/07f946267b24154658c5506bef07ae13e83a074e/src/freefall/brain/loop.py#L8866) separates model context from execution. We adapt those patterns to a pixel-only guest.
 
-The [planner](../packages/server/src/plan.ts) combines general instructions, optional host policy and the [gesture definitions](../packages/server/src/gestures.ts). The host may veto an entire gesture through `policy.allow` before any input is sent.
+The [planner](../packages/server/src/plan.ts) keeps the system prompt and optional host instructions stable. One native [act tool](../packages/server/src/gestures.ts) describes the gestures and parameters. Model requests include the original aspect ratio JPEG. Positions use normalized 0–1000 coordinates. A host may veto a complete gesture with `policy.allow`. An approved field edit executes directly and can type into the wrong control if the click misses. Use isolated desktops and synthetic data.
 
-The [model interface](../packages/server/src/plan.ts) returns a structured gesture. The server checks coordinates, control characters and supported keys before dispatch. The [tool reference](content/docs/control.mdx) describes the live controller. The live demo uses the server SDK. The deprecated core `openSession()` alias points to `openPointSession()` for coordinate experiments. Before replacing a field the live controller refines the click on a cropped screenshot when a refinement provider is configured, clicks, and requires a changed screen and visual confirmation of focus. It then selects all, types and optionally presses Enter. Standalone type and key commands use existing focus. A valid tool response does not prove intent or the actual effect of input. A follow-up uses a new frame and prior gestures. The model decides whether to continue with `more`, including after repeated gestures, clearing a field or pressing Enter. The optional `maxSteps` setting counts planning attempts per command, including stale-screen retries. It defaults to unlimited. Escape or manual input interrupts the task. If the screen changes before dispatch, the controller drops the stale proposal and replans. Provider limits, validation failures and lost focus during text entry can still end a request. The controller cannot infer every submission triggered by a click. The [relay driver](../examples/web/input.ts) sends ordered events. “Input sent” confirms delivery only. A wrong target can still receive input. Use synthetic data and an isolated desktop.
-
-The [live host](../examples/web/host.ts) scales model frames independently along each axis to 1000 × 1000, matching the coordinate range. Viewer frames keep the original aspect ratio. This trades some text distortion for less ambiguity between pixels and normalized units. A missed input at y=421 on a 720-pixel-high display motivated the experiment. It does not establish the cause of every miss.
+The controller appends calls and results to the session and returns screenshots automatically. It records skipped input when the screen changes during inference. A new command appends a user message. A reconnect starts fresh. See [history and image limits](agent-loop.md) and the [tool reference](content/docs/control.mdx). The model chooses `done` or `abstain`. The optional `maxSteps` counts planning attempts per command and defaults to unlimited. Interruptions cancel pending input.
 
 The [relay viewer](https://github.com/vercel-labs/screen-relay/blob/f2c87b96226d5393bf6a0cde3396f23679c4185c/viewer/main.ts#L155-L172) derives its cursor from local pointer events. Our [overlay](../packages/browser/src/index.ts) shows commanded positions, independent of the human cursor. It maps through the letterboxed surface, rejects old generations and hides on Escape or pointer-down. Pointer input interrupts the pending action while speech capture continues. Escape, the stop button or a spoken stop end listening. Delivered input cannot be undone. The overlay is outside the guest image.
 

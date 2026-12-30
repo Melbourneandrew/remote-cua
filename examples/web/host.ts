@@ -21,7 +21,6 @@ import {
 import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 
-import { refineField } from "./grounding.js";
 import { Message } from "./shared.js";
 const port = Number(process.env.LIVE_PORT ?? 8741);
 const host = "127.0.0.1:" + port;
@@ -206,7 +205,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
   const session = openDesktopSession({
     policy: {
       instructions:
-        "Explore relevant listings and open forms when useful. Leave submissions and personal decisions to the user. Do not send messages, make payments, change accounts, destroy data or use a shell.",
+        "Leave submissions and personal decisions to the user. Do not send messages, make payments, change accounts, destroy data or use a shell.",
     },
     frames,
     speech: gateway?.speech,
@@ -239,28 +238,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
         if (!signal.aborted)
           send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
-    model: vision && {
-      refineField: (command, screen, at, signal) =>
-        refineField(
-          "vision" in vision ? vision.vision : vision,
-          command,
-          screen,
-          at,
-          signal,
-        ),
-      async propose(request) {
-        // Match the model's 0–1000 coordinate space to pixel positions.
-        // The planning image always shows the full screen.
-        const jpeg = await sharp(request.screen.jpeg)
-          .resize(1000, 1000, { fit: "fill" })
-          .jpeg({ quality: 92 })
-          .toBuffer();
-        return vision.propose({
-          ...request,
-          screen: { ...request.screen, jpeg },
-        });
-      },
-    },
+    model: vision && { propose: vision.propose },
   });
   function mute() {
     clearTimeout(micTimeout);
@@ -319,8 +297,6 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       [Delivery.Applied]: "Input sent",
       [Delivery.StepLimit]: "Stopped at the configured step limit.",
       [Delivery.Changed]: "The screen changed. Please try again.",
-      [Delivery.FocusUnconfirmed]:
-        "Couldn’t confirm the field had focus. No text entered.",
       [Delivery.Rejected]: automated
         ? "The model proposed an invalid action. I skipped that step."
         : "Invalid pointer position.",
@@ -328,21 +304,8 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       [Delivery.Busy]: "Command skipped because another command was active.",
       [Delivery.NoVision]:
         "Visual commands need a model key. You can still click directly.",
-      [Delivery.FieldNotFound]: "Couldn’t locate the field. No text entered.",
       [Delivery.NoTarget]: "The model chose to stop. What should it try next?",
     };
-    if (automated && outcome === Delivery.Applied && vision) {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 85));
-        if (signal?.aborted) return;
-        if ((await frames.fresh()).frameId !== previous) break;
-        if (signal?.aborted) return;
-        if (attempt === 3) {
-          status("Input sent, but no visible change. Check the selection.");
-          return;
-        }
-      }
-    }
     if (!signal?.aborted) status(messages[outcome]);
   }
   function reportError(error: unknown) {
