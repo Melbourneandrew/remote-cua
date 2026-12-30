@@ -1,5 +1,5 @@
 import { meter } from "./meter.js";
-import { bindCursor } from "@remote-cua/browser";
+import { bindCursor, InterruptCause } from "@remote-cua/browser";
 import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
   img = document.querySelector("img")!,
@@ -35,10 +35,15 @@ function mute() {
   audio = undefined;
   button.setAttribute("aria-pressed", "false");
 }
-function interrupt() {
+function interrupt(cause: InterruptCause) {
+  epoch++;
+  if (cause === InterruptCause.Manual) {
+    send(Message.Interrupt);
+    cursor?.resume(epoch);
+    return;
+  }
   mute();
   send(Message.Stop);
-  epoch++;
 }
 function fallback() {
   const old = peer;
@@ -233,7 +238,7 @@ surface.onwheel = (e) => {
   const p = point(e);
   if (p) {
     cursor?.resume(epoch);
-    cursor?.stop();
+    cursor?.stop(InterruptCause.Manual);
     send(Message.Manual, { ...p, steps: e.deltaY });
   }
 };

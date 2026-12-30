@@ -5,8 +5,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { Message } from "./shared.js";
 import assert from "node:assert/strict";
-const socket = new WebSocket("ws://127.0.0.1:8744/session", {
-  origin: "http://127.0.0.1:8744",
+const url = "http://127.0.0.1:" + (process.env.LIVE_PORT ?? 8744);
+const socket = new WebSocket(url.replace("http", "ws") + "/session", {
+  origin: url,
 });
 const state = () =>
   JSON.parse(
@@ -16,96 +17,102 @@ const send = (type: Message, data?: unknown) =>
   socket.send(JSON.stringify({ type, data }));
 let ready = false,
   status = "",
-  frames = 0;
+  off = false;
 socket.on("message", (raw, binary) => {
-  if (binary) {
-    frames++;
-    return;
-  }
+  if (binary) return;
   const msg = JSON.parse(raw.toString());
-  if (msg.type === Message.Point) console.log(msg.data.x, msg.data.y);
-  if (msg.type === Message.Ready) {
-    ready = true;
-    console.log(msg.data);
-  }
-  if (msg.type === Message.Status) {
-    status = msg.data;
-    console.log(status);
-  }
+  if (msg.type === Message.Ready) ready = true;
+  if (msg.type === Message.MicOff) off = true;
+  if (msg.type === Message.Status) status = msg.data;
+  console.log(Message[msg.type], msg.data);
 });
 async function until(fn: () => boolean) {
   for (let i = 0; i < 160; i++) {
     if (fn()) return;
     await delay(100);
   }
-  throw Error("Timed out waiting for host");
+  throw Error("Timed out: " + status);
 }
-async function next(data: unknown, manual = true) {
+async function next(type: Message, data: unknown) {
   status = "";
-  send(manual ? Message.Manual : Message.Command, data);
+  send(type, data);
   await until(() => status === "Applied");
   await delay(300);
 }
-try {
-  await until(() => ready && frames > 0);
-  if (process.argv.includes("--voice")) {
-    const dir = mkdtempSync(tmpdir() + "/rc-");
+async function speak(phrase: string) {
+  const dir = mkdtempSync(tmpdir() + "/rc-");
+  try {
     const path = dir + "/voice.wav";
     exec("say", [
       "-o",
       path,
       "--file-format=WAVE",
       "--data-format=LEI16@16000",
-      "Click the date filter.",
+      phrase,
     ]);
-    const pcm = exec("ffmpeg", [
-      "-loglevel",
-      "error",
-      "-i",
-      path,
-      "-ar",
-      "16000",
-      "-ac",
-      "1",
-      "-f",
-      "s16le",
-      "pipe:1",
+    const audio = Buffer.concat([
+      exec("ffmpeg", [
+        "-loglevel",
+        "error",
+        "-i",
+        path,
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        "-f",
+        "s16le",
+        "pipe:1",
+      ]),
+      Buffer.alloc(192000),
     ]);
-    rmSync(dir, { recursive: true });
-    send(Message.Listen);
-    await until(() => status === "Listening");
-    const audio = Buffer.concat([pcm, Buffer.alloc(112000)]);
-    for (let i = 0; i < audio.length && status !== "Applied"; i += 1600) {
+    status = "";
+    for (
+      let i = 0;
+      i < audio.length && !/^(Applied|Click sent)/.test(status);
+      i += 1600
+    ) {
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => status === "Applied");
+    await until(() => /^(Applied|Click sent)/.test(status));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+try {
+  await until(() => ready);
+  if (process.argv.includes("--voice")) {
+    send(Message.Listen);
+    await until(() => status === "Listening");
+    await speak("Select last month.");
+    assert.equal(state().range, "Last month");
+    send(Message.Interrupt);
+    await next(Message.Manual, { x: 0.68, y: 0.065 });
+    assert.equal(state().range, "Last week");
+    assert(!off);
+    await speak("Select last month.");
+    assert.equal(state().range, "Last month");
+    await speak("Select last month.");
+    assert.match(status, /no visible change/);
+    assert(!off);
     send(Message.Stop);
-    await delay(400);
-  } else await next({ x: 0.86, y: 0.16 });
-  await next({ x: 0.86, y: 0.32 });
+    await until(() => off);
+  } else await next(Message.Manual, { x: 0.79, y: 0.065 });
   assert.equal(state().range, "Last month");
-  await next({ x: 0.22, y: 0.35 });
-  await next("Press Ctrl+A", false);
-  await next("Type Acme", false);
-  await next("Press Enter", false);
-  assert.equal(state().submitted, "Acme");
-  if (process.argv.includes("--vision")) {
-    await next("Move to Account 02", false);
-    assert(state().hover);
-    await next("Double click Account 03", false);
-    assert(state().double > 0);
-    await next("Scroll down in the account list", false);
-  } else await next({ x: 0.3, y: 0.62, steps: 3 });
+  const vision = process.argv.includes("--vision");
+  if (vision) {
+    await next(Message.Command, "Click All regions");
+    await next(Message.Command, "Select Europe");
+    assert.equal(state().region, "Europe");
+  }
+  await next(Message.Manual, { x: 0.3, y: 0.8, steps: 3 });
   assert(state().scroll > 0);
-  if (process.argv.includes("--vision"))
-    await next(
-      "Drag the white circular handle to the right endpoint of the horizontal goal line",
-      false,
-    );
-  else await next({ x: 0.625, y: 0.77, to: { x: 0.875, y: 0.77 } });
-  assert(state().drag > 280);
-  console.log("Verified", frames, "frames", state());
+  await next(Message.Manual, { x: 0.82, y: 0.59 });
+  await next(Message.Command, "Type Acme");
+  await next(Message.Command, "Press Enter");
+  assert.equal(state().submitted, "Acme");
+  console.log("Verified", state());
 } finally {
   socket.close();
 }

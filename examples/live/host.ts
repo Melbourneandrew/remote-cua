@@ -9,6 +9,7 @@ import { openDesktop } from "./transport.js";
 import {
   controller,
   FrameSource,
+  normalizeCommand,
   ActionKind,
   Delivery,
   valid,
@@ -128,11 +129,12 @@ async function start(ws: WebSocket) {
     return jpeg;
   });
 
+  let manual = false;
   const control = controller(
     frames,
     (action, signal) =>
       desktop.dispatch(action, signal, (p) => {
-        send(Message.Point, { ...p, epoch, sequence: sequence++ });
+        if (!manual) send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
     vision,
   );
@@ -198,6 +200,7 @@ async function start(ws: WebSocket) {
   void tick();
   async function run(command: string | Action, revision?: number) {
     const owner = epoch;
+    const previous = frames.revision;
 
     const outcome = await control.run(command, revision);
     if (owner !== epoch) return;
@@ -205,7 +208,7 @@ async function start(ws: WebSocket) {
       [Delivery.Applied]: "Applied",
       [Delivery.Changed]: "The screen changed. Please try again.",
       [Delivery.Rejected]:
-        "Try one command, like “Open the date filter” or “Scroll down”.",
+        "Try one command, like “Select last month” or “Scroll down”.",
       [Delivery.Stopped]: "Stopped",
       [Delivery.Busy]:
         "Still working on the previous command. Try again in a moment.",
@@ -214,7 +217,35 @@ async function start(ws: WebSocket) {
       [Delivery.NoTarget]:
         "I couldn’t locate that target. Try the exact label on screen.",
     };
-    status(messages[outcome]);
+    if (
+      typeof command === "string" &&
+      outcome === Delivery.Applied &&
+      /^click /i.test(normalizeCommand(command))
+    ) {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 85));
+        if (owner !== epoch) return;
+        if ((await frames.fresh()).frameId !== previous) break;
+        if (attempt === 3) {
+          status("Click sent, but no visible change. Check the selection.");
+          return;
+        }
+      }
+    }
+    if (owner === epoch) status(messages[outcome]);
+  }
+  function reportError(error: unknown) {
+    const code =
+      error instanceof Error
+        ? /^Cerebras HTTP (\d{3})$/.exec(error.message)?.[1]
+        : undefined;
+    status(
+      code === "429"
+        ? "Vision rate limit reached. Try again in a minute."
+        : code
+          ? "Vision provider returned HTTP " + code + ". Try again."
+          : "Action failed. Check the connection or provider.",
+    );
   }
   async function listen() {
     if (!gateway || mic) return;
@@ -223,6 +254,11 @@ async function start(ws: WebSocket) {
       const stream = await gateway.speech.open(
         now.signal,
         () => frames.revision,
+        (text) => {
+          if (mic !== now) return;
+          send(Message.Heard, text);
+          status("Listening…");
+        },
       );
       if (now.signal.aborted) {
         await stream.close();
@@ -239,8 +275,8 @@ async function start(ws: WebSocket) {
         }
         send(Message.Heard, result.text);
         status("Working…");
-        void run(result.text, result.frameId).catch(() => {
-          if (mic === now) status("Command failed");
+        void run(result.text, result.frameId).catch((error) => {
+          if (mic === now) reportError(error);
         });
       }
     } catch (error) {
@@ -263,6 +299,11 @@ async function start(ws: WebSocket) {
       }
       const { type, data } = JSON.parse(raw.toString());
       if (type === Message.Stop) return stop();
+      if (type === Message.Interrupt) {
+        epoch++;
+        control.stop();
+        return;
+      }
       if (type === Message.Fallback) {
         video = true;
         endRtc();
@@ -321,7 +362,14 @@ async function start(ws: WebSocket) {
             : kind === ActionKind.Drag
               ? { kind, at: p, to: { x: data.to.x, y: data.to.y } }
               : { kind, at: p };
-        return run(a);
+        send(Message.Heard, "");
+        manual = true;
+        try {
+          await run(a);
+        } finally {
+          manual = false;
+        }
+        return;
       }
       if (
         type === Message.Command &&
@@ -335,10 +383,7 @@ async function start(ws: WebSocket) {
         status("Working…");
         return run(data, frames.revision);
       }
-    })().catch(() => {
-      mute();
-      status("Action failed. Check the connection or provider.");
-    });
+    })().catch(reportError);
   });
 }
 server.listen(port, "127.0.0.1", () => console.log("http://" + host));

@@ -18,9 +18,15 @@ test("sample the revision when speech finalizes, even if a consumer is busy", as
     yield { type: Event.Final, text: "click green" };
     revision = 2;
   }
-  const commands = commandsFrom(parts(), () => revision);
+  const partials: string[] = [];
+  const commands = commandsFrom(
+    parts(),
+    () => revision,
+    (text) => partials.push(text),
+  );
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(revision, 2);
+  assert.deepEqual(partials, ["click"]);
   assert.deepEqual(
     await (async () => {
       const result = [];

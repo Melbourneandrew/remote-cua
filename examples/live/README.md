@@ -7,17 +7,17 @@ pnpm install --frozen-lockfile
 ./examples/live/start.sh
 ```
 
-Open http://127.0.0.1:8744 in one tab. The fixture is an isolated Linux app with synthetic data. Click or drag directly, scroll the account list, or focus the filter field and enter “Type Acme” then “Press Enter” in the command bar. Stop with Escape. The socket expires after ten minutes. Reload to reconnect. Ctrl+C stops the launcher and removes its guest.
+Open http://127.0.0.1:8744 in one tab. The fixture is an isolated Linux app with synthetic data. Select a period, scroll the account list, or focus the filter field and enter “Type Acme” then “Press Enter” in the command bar. Stop with Escape. The socket expires after ten minutes. Reload to reconnect. Ctrl+C stops the launcher and removes its guest.
 
 Optionally export AI_GATEWAY_API_KEY in the host shell for Grok STT and Inkling 2 Small. With CEREBRAS_API_KEY, vision uses Cerebras directly. These services may charge for requests. Only enable voice for synthetic tasks. The microphone streams until stopped or disconnected. Visual commands send the current screen to the vision provider. Do not forward the ports or attach this development host to a real account.
 
 With the browser disconnected, run `cd examples/live && pnpm exec tsx check.ts` on a fresh fixture. The optional --voice flag uses macOS say and FFmpeg with real provider calls. The host checks browser origins and allows one local session. It lacks production login, policy enforcement and multi-user isolation.
 
-Add `--vision` to the check to target hover, double-click, scroll and drag with real model coordinates. Run on a fresh fixture. Visual predictions can miss. A relay acknowledgement alone is insufficient, so the check also reads guest state. The sample uses a steady text caret to avoid unrelated frame changes. The optional [low-level probe](../../experiments/desktop/probe.mjs) drives this same fixture via the relay SDK with no viewer connected.
+Add `--vision` to the check to open the region menu and choose Europe with real model coordinates. Run on a fresh fixture. Visual predictions can miss. A relay acknowledgement alone is insufficient, so the check also reads guest state. The sample uses a steady text caret to avoid unrelated frame changes. The [low-level probe](../../experiments/desktop/probe.mjs) and fixture-check.ts still use the original gesture fixture. Launch it with `LIVE_FIXTURE=1 ./examples/live/start.sh` from the repository root.
 
 ## Try voice
 
-Click the waveform. While the microphone is open the bars respond to the incoming audio. Say “Could you open the date filter?” Wait for the menu, then say “Select last month”. Check the transcript above the controls. Give one action per utterance. Click the square or press Escape to stop.
+Click the waveform. While the microphone is open the bars respond to the incoming audio. Say “Select last month”. Click All regions while listening, then say “Select Europe”. Check the transcript above the controls. Give one action per utterance. Click the square or press Escape to stop.
 
 ## Use a Vercel guest
 

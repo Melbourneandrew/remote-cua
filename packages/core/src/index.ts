@@ -114,6 +114,7 @@ export interface Transcriber {
   open(
     signal: AbortSignal,
     currentFrameId: () => number | undefined,
+    onPartial?: (text: string) => void,
   ): Promise<{
     send(audio: Audio): void;
     // Only finalized utterances may propose an action.

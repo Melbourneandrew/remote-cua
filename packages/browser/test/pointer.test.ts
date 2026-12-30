@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindCursor } from "../src/index.js";
+import { bindCursor, InterruptCause } from "../src/index.js";
 test("resizes, ignores old samples and yields to the user", () => {
   const surface = Object.assign(new EventTarget(), {
     clientWidth: 800,
@@ -18,13 +18,13 @@ test("resizes, ignores old samples and yields to the user", () => {
       disconnect() {}
     },
   });
-  let interruptions = 0;
+  const interruptions: InterruptCause[] = [];
   const cursor = bindCursor(
     surface as unknown as HTMLElement,
     pointer as unknown as HTMLElement,
     1280,
     720,
-    () => interruptions++,
+    (cause) => interruptions.push(cause),
   );
   cursor.resume(1);
   const sample = { epoch: 1, sequence: 2, x: 0.5, y: 0 };
@@ -43,6 +43,6 @@ test("resizes, ignores old samples and yields to the user", () => {
   assert(!pointer.hidden);
   window.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
   assert(pointer.hidden);
-  assert.equal(interruptions, 2);
+  assert.deepEqual(interruptions, [InterruptCause.Manual, InterruptCause.Stop]);
   cursor.dispose();
 });

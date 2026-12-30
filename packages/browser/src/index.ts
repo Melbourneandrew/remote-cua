@@ -1,5 +1,9 @@
 import { project, type Point } from "remote-cua";
 
+export enum InterruptCause {
+  Manual,
+  Stop,
+}
 export type CursorSample = Point & { epoch: number; sequence: number };
 // Mount on an absolutely positioned sibling of an object-fit:contain surface.
 // The host also invalidates the control epoch on the server on interruption.
@@ -8,7 +12,7 @@ export function bindCursor(
   pointer: HTMLElement,
   width: number,
   height: number,
-  interrupt: () => void,
+  interrupt: (cause: InterruptCause) => void,
 ) {
   let epoch = -1;
   let latest: CursorSample | undefined;
@@ -35,15 +39,16 @@ export function bindCursor(
   }
   const observer = new ResizeObserver(paint);
   observer.observe(surface);
-  function stop() {
+  function stop(cause = InterruptCause.Stop) {
     if (!active) return;
     clear();
-    interrupt();
+    interrupt(cause);
   }
+  const manual = () => stop(InterruptCause.Manual);
   function escape(e: KeyboardEvent) {
     if (e.key === Key.Escape) stop();
   }
-  surface.addEventListener("pointerdown", stop);
+  surface.addEventListener("pointerdown", manual);
   window.addEventListener("keydown", escape);
   return {
     stop,
@@ -68,7 +73,7 @@ export function bindCursor(
     dispose() {
       clear();
       observer.disconnect();
-      surface.removeEventListener("pointerdown", stop);
+      surface.removeEventListener("pointerdown", manual);
       window.removeEventListener("keydown", escape);
     },
   };

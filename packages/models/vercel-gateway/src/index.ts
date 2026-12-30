@@ -16,6 +16,7 @@ export enum VisionRoute {
   CerebrasQwen = "alibaba/qwen3.8-27b",
 }
 enum Wire {
+  Partial = "transcript-partial",
   Final = "transcript-final",
   Error = "error",
   PCM = "audio/pcm",
@@ -44,11 +45,14 @@ const schema = z.object({ decision: z.enum(Decision), x: axis, y: axis });
 export function commandsFrom(
   parts: AsyncIterable<TranscriptionStreamPart>,
   frame: () => number | undefined,
+  onPartial?: (text: string) => void,
 ) {
   return new ReadableStream<{ text: string; frameId: number }>({
     async start(out) {
       for await (const part of parts) {
         if (part.type === Wire.Error) throw part.error;
+        if (part.type === Wire.Partial && part.text.trim())
+          onPartial?.(part.text);
         if (part.type !== Wire.Final || !part.text.trim()) continue;
         const frameId = frame();
         if (frameId === undefined) continue;
@@ -73,7 +77,7 @@ export function gatewaySession({
   if (!apiKey?.trim()) throw Error("Explicit Gateway credential required");
   const gateway = createGateway({ apiKey });
   const speech: Transcriber = {
-    async open(signal, frame) {
+    async open(signal, frame, onPartial) {
       const stop = new AbortController();
       const abortSignal = AbortSignal.any([signal, stop.signal]);
       let closed = false;
@@ -96,7 +100,7 @@ export function gatewaySession({
         abortSignal,
       });
       return {
-        commands: commandsFrom(stream.fullStream, frame),
+        commands: commandsFrom(stream.fullStream, frame, onPartial),
         send({ pcm16mono16k }) {
           if (closed || abortSignal.aborted) return;
           if ((writer.desiredSize ?? 0) < pcm16mono16k.byteLength) {

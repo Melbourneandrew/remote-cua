@@ -5,11 +5,11 @@ description: Each command requests a single action. The vision model supplies co
 
 ## Point and click
 
-Try **Move to the region button**, **Click the date filter** or **Double click Account 03**. Visual targets require a vision key. Coordinates use a top-left origin, normalized independently across both axes.
+Try **Move to the region button**, **Select last month** or **Click Search accounts**. Visual targets require a vision key. Coordinates use a top-left origin, normalized independently across both axes.
 
 ## Scroll and drag
 
-Try **Scroll down in the account list** or **Drag the white handle to the right end of the slider**. A drag resolves both endpoints against the same image. You can also drag directly with the mouse. The controller releases held input on cancellation.
+Try **Scroll down in the account list**. A drag resolves both endpoints against the same image. You can also drag directly with the mouse. The controller releases held input on cancellation.
 
 ## Keyboard
 
@@ -17,10 +17,10 @@ Focus the account filter first. Use **Type Acme**, **Press Ctrl+A** or **Press E
 
 ## Interrupt
 
-Escape or pointer-down cancels pending model work and closes the microphone. A separate overlay shows commanded positions. The native browser pointer remains yours. Already delivered clicks cannot be undone.
+Clicking or scrolling interrupts pending model work and keeps the microphone open. Press Escape or use the stop button to end listening. A separate overlay shows commanded positions. The native browser pointer remains yours. Already delivered clicks cannot be undone.
 
 The action set follows the [OpenAI computer use examples](https://developers.openai.com/api/docs/guides/tools-computer-use-integration) and the [relay protocol](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md).
 
 ## Voice feedback
 
-Click the waveform and say “Could you open the date filter?” When the menu appears, say “Select last month”. The bars respond to microphone volume. The transcript shows what the recognizer heard. If a command fails, check the wording, vision configuration or visible target indicated by the status message.
+Click the waveform and say “Select last month”. The date range, chart and totals update together. The bars respond to microphone volume. The transcript shows what the recognizer heard. If a command fails, check the wording, vision configuration or visible target indicated by the status message.

@@ -10,9 +10,9 @@ async function check() {
     const caps = await desktop.capabilities();
     console.log("Remote capture", desktop.surface, "RTC", caps.rtc);
     let before = await desktop.screenshot();
-    for (const y of [0.16, 0.32]) {
+    for (const x of [0.905, 0.79]) {
       await desktop.dispatch(
-        { kind: ActionKind.Click, at: { x: 0.86, y } },
+        { kind: ActionKind.Click, at: { x, y: 0.065 } },
         AbortSignal.timeout(5000),
         () => {},
       );

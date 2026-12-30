@@ -13,4 +13,5 @@ export enum Message {
   MicOff,
   Reset,
   Heard,
+  Interrupt,
 }
