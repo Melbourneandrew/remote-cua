@@ -165,7 +165,11 @@ export function controller(
     backend && "refineField" in backend ? backend.refineField : undefined;
   const predictor = backend && "predict" in backend ? backend : undefined;
   let active: AbortController | undefined;
+  let initialRevision: number | undefined;
   return {
+    get initialRevision() {
+      return initialRevision;
+    },
     stop() {
       active?.abort();
     },
@@ -174,6 +178,7 @@ export function controller(
       const job = (active = new AbortController());
       try {
         const current = await frames.read();
+        initialRevision = current.frameId;
         if (expected !== undefined && expected !== current.frameId)
           return Delivery.Changed;
         job.signal.throwIfAborted();

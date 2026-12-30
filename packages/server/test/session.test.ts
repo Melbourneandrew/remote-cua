@@ -164,3 +164,113 @@ test("use the screen at finalization and block changes during inference", async 
   await session.close();
   await task;
 });
+
+function gate() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+test("manual bursts interrupt inference without dropping gestures or reporting a busy agent", async () => {
+  const events: boolean[] = [],
+    inputs: number[] = [],
+    deliveries: Delivery[] = [];
+  const pending = gate();
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    onError: assert.fail,
+    onRunningChange(value) {
+      events.push(value);
+    },
+    onDelivery(value) {
+      deliveries.push(value);
+    },
+    dispatch: async () => assert.fail("cancelled model dispatched"),
+    manualDispatch: async (action) => {
+      assert.equal(action.kind, ActionKind.Scroll);
+      await tick();
+      inputs.push(action.steps);
+    },
+    model: {
+      async propose() {
+        await pending.promise;
+        return scroll;
+      },
+    },
+  });
+  const first = session.command("scroll");
+  await tick();
+  assert.equal(await session.command("second"), Delivery.Busy);
+  const gestures = [1, 2, 3].map((steps) =>
+    session.manual({ kind: ActionKind.Scroll, at: { x: 0.5, y: 0.5 }, steps }),
+  );
+  assert.deepEqual(
+    await Promise.all(gestures),
+    Array(3).fill(Delivery.Applied),
+  );
+  assert.deepEqual(inputs, [1, 2, 3]);
+  assert.deepEqual(events, [true, false]);
+  pending.resolve();
+  assert.equal(await first, Delivery.Stopped);
+  assert.deepEqual(deliveries, []);
+  await session.close();
+});
+
+test("late completion cannot clear a replacement command, including during delivery", async () => {
+  const events: boolean[] = [];
+  enum Command {
+    Old = "old",
+    Error = "error",
+  }
+  const old = gate(),
+    checking = gate();
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    onError: assert.fail,
+    onRunningChange(value) {
+      events.push(value);
+    },
+    dispatch: async () => {},
+    model: {
+      async propose({ command }) {
+        if (command === Command.Old) await old.promise;
+        if (command === Command.Error) throw Error("provider failure");
+        return scroll;
+      },
+    },
+    async onDelivery() {
+      await checking.promise;
+    },
+  });
+  const first = session.command(Command.Old);
+  await tick();
+  session.interrupt();
+  const next = session.command("next");
+  await tick();
+  old.resolve();
+  assert.equal(await first, Delivery.Stopped);
+  assert.equal(await session.command("duplicate"), Delivery.Busy);
+  assert.deepEqual(events, [true, false, true]);
+  checking.resolve();
+  assert.equal(await next, Delivery.Applied);
+  await assert.rejects(session.command(Command.Error), /provider failure/);
+  assert.deepEqual(events, [true, false, true, false, true, false]);
+  await session.close();
+});
+
+test("stop cancels queued manual gestures", async () => {
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    onError: assert.fail,
+    dispatch: async () => assert.fail("dispatched after stop"),
+  });
+  const action = session.manual({
+    kind: ActionKind.Click,
+    at: { x: 0.5, y: 0.5 },
+  });
+  session.stop();
+  assert.equal(await action, Delivery.Stopped);
+  await session.close();
+});

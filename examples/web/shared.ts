@@ -15,4 +15,5 @@ export enum Message {
   Heard,
   Interrupt,
   Keyboard,
+  Running,
 }

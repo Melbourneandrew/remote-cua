@@ -200,15 +200,22 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     return sharp(png).jpeg({ quality: 88 }).toBuffer();
   });
 
-  let manual = false;
+  let running = false;
   const session = openDesktopSession({
     frames,
     speech: gateway?.speech,
+    onRunningChange(value) {
+      running = value;
+      send(Message.Running, value);
+    },
     onPartial(text) {
+      if (running) return;
       send(Message.Heard, text);
       status("Listening…");
     },
-    onReady: () => status("Listening"),
+    onReady() {
+      if (!running) status("Listening");
+    },
     onCommand(text) {
       send(Message.Heard, text);
       status("Working…");
@@ -218,10 +225,13 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       stop();
       send(Message.Reset, epoch);
     },
-    onDelivery: (result, previous) => report(result, previous, true),
+    onDelivery: (result, previous, signal) => report(result, previous, signal),
+    manualDispatch: (action, signal) =>
+      desktop.dispatch(action, signal, () => {}),
     dispatch: (action, signal) =>
       desktop.dispatch(action, signal, (p) => {
-        if (!manual) send(Message.Point, { ...p, epoch, sequence: sequence++ });
+        if (!signal.aborted)
+          send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
     model: vision && {
       refineField: (command, screen, at, signal) =>
@@ -255,6 +265,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
   }
   function stop() {
     epoch++;
+    inputVersion++;
     session.stop();
     mute();
     status("Stopped");
@@ -291,9 +302,9 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
   async function report(
     outcome: Delivery,
     previous?: number,
-    automated = false,
+    signal?: AbortSignal,
   ) {
-    const owner = epoch;
+    const automated = !!signal;
     if (automated)
       console.log("Desktop request", Delivery[outcome], "frame", previous);
     const messages: Record<Delivery, string> = {
@@ -307,8 +318,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
         ? "The model proposed an invalid action. I skipped that step."
         : "Invalid pointer position.",
       [Delivery.Stopped]: "Stopped",
-      [Delivery.Busy]:
-        "Still working on the previous command. Try again in a moment.",
+      [Delivery.Busy]: "Command skipped because another command was active.",
       [Delivery.NoVision]:
         "Visual commands need a model key. You can still click directly.",
       [Delivery.NoTarget]:
@@ -317,15 +327,16 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     if (automated && outcome === Delivery.Applied && vision) {
       for (let attempt = 0; attempt < 4; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 85));
-        if (owner !== epoch) return;
+        if (signal?.aborted) return;
         if ((await frames.fresh()).frameId !== previous) break;
+        if (signal?.aborted) return;
         if (attempt === 3) {
           status("Input sent, but no visible change. Check the selection.");
           return;
         }
       }
     }
-    if (owner === epoch) status(messages[outcome]);
+    if (!signal?.aborted) status(messages[outcome]);
   }
   function reportError(error: unknown) {
     console.warn(
@@ -365,9 +376,12 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     }
   }
 
-  const keyboardStop = new AbortController();
-  ws.once("close", () => keyboardStop.abort());
-  let keyboard = Promise.resolve();
+  let inputVersion = 0;
+  function interruptAgent() {
+    inputVersion++;
+    if (running) status("Interrupted");
+    session.interrupt();
+  }
   ws.on("message", (raw, binary) => {
     void (async () => {
       if (binary) {
@@ -389,20 +403,14 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
             ? { kind: ActionKind.Type, text }
             : undefined;
         if (!action) return;
-        const owner = epoch;
-        keyboard = keyboard
-          .then(async () => {
-            if (owner !== epoch || ws.readyState !== WebSocket.OPEN) return;
-            session.interrupt();
-            await desktop.dispatch(action, keyboardStop.signal, () => {});
-          })
-          .catch(reportError);
+        interruptAgent();
+        await session.manual(action);
         return;
       }
       if (type === Message.Stop) return stop();
       if (type === Message.Interrupt) {
         epoch++;
-        session.interrupt();
+        interruptAgent();
         return;
       }
       if (type === Message.Fallback) return fallback();
@@ -437,22 +445,17 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
               ? { kind, at: p, to: { x: data.to.x, y: data.to.y } }
               : { kind, at: p };
         send(Message.Heard, "");
-        manual = true;
-        try {
-          const owner = epoch;
-          const result = await session.manual(a);
-          if (owner === epoch) await report(result);
-        } finally {
-          manual = false;
-        }
+        interruptAgent();
+        const version = inputVersion;
+        const result = await session.manual(a);
+        if (version === inputVersion && !running) await report(result);
         return;
       }
       if (type === Message.Command && typeof data === "string") {
         if (data.length > 200)
           return status("Command too long. Use up to 200 characters.");
-        const owner = epoch;
-        if (native) await frames.read();
-        if (owner === epoch) return session.command(data);
+        inputVersion++;
+        return session.command(data);
       }
     })().catch(reportError);
   });

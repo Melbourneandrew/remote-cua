@@ -1,6 +1,7 @@
 import { InputKind, type SpeechStream, type Transcriber } from "remote-cua";
 import {
   controller,
+  valid,
   Delivery,
   FrameSource,
   type Action,
@@ -15,10 +16,13 @@ export interface DesktopSessionOptions {
   speech?: Transcriber | undefined;
   onPartial?(text: string): void;
   onReady?(): void;
+  manualDispatch?: Dispatch;
+  onRunningChange?(running: boolean): void;
   onCommand?(text: string): void;
   onDelivery?(
     result: Delivery,
     revision: number | undefined,
+    signal: AbortSignal,
   ): void | Promise<void>;
   onError(error: unknown): void;
   onStop?(): void;
@@ -29,8 +33,19 @@ export interface DesktopSessionOptions {
 export function openDesktopSession(options: DesktopSessionOptions) {
   const { frames, dispatch, model, speech } = options;
   if (speech && !model) throw Error("Voice requires a desktop model");
-  const control = controller(frames, dispatch, model);
-  let generation = 0;
+  // Only physical input is serialized. Slow or cancelled inference must never
+  // hold the mouse, and a gesture's key/button cleanup must finish before the next.
+  let tail = Promise.resolve();
+  let manualStop = new AbortController();
+  function enqueue(send: Dispatch, action: Action, signal: AbortSignal) {
+    const pending = tail.then(() => {
+      signal.throwIfAborted();
+      return send(action, signal);
+    });
+    tail = pending.catch(() => {});
+    return pending;
+  }
+  let active: AbortController | undefined;
   let closed = false;
   let listening: AbortController | undefined;
   let stream: SpeechStream | undefined;
@@ -58,29 +73,73 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     stream.send({ kind: InputKind.Audio, at: performance.now(), pcm16mono16k });
   }
   function interrupt() {
-    generation++;
-    control.stop();
+    if (!active) return;
+    const job = active;
+    active = undefined;
+    job.abort();
+    options.onRunningChange?.(false);
   }
   function stop() {
     interrupt();
+    manualStop.abort();
+    manualStop = new AbortController();
     clearAudio();
     listening?.abort();
     stream = undefined;
     listening = undefined;
   }
-  async function command(text: string, revision = frames.revision) {
+  async function command(text: string, revision?: number) {
     if (closed) return Delivery.Stopped;
     if (/^stop[.!]?$/i.test(text.trim())) {
       stop();
       options.onStop?.();
       return Delivery.Stopped;
     }
-    const owner = generation;
-    options.onCommand?.(text);
-    const result = await control.run(text, revision);
-    if (owner !== generation) return Delivery.Stopped;
-    await options.onDelivery?.(result, revision);
-    return result;
+    if (active) return Delivery.Busy;
+    const job = (active = new AbortController());
+    const control = controller(
+      frames,
+      (action, signal) => enqueue(dispatch, action, signal),
+      model,
+    );
+    const cancel = () => control.stop();
+    job.signal.addEventListener("abort", cancel, { once: true });
+    try {
+      options.onRunningChange?.(true);
+      options.onCommand?.(text);
+      await tail;
+      if (job.signal.aborted) return Delivery.Stopped;
+      const result = await control.run(text, revision);
+      if (job.signal.aborted) return Delivery.Stopped;
+      await options.onDelivery?.(result, control.initialRevision, job.signal);
+      return job.signal.aborted ? Delivery.Stopped : result;
+    } catch (error) {
+      if (job.signal.aborted) return Delivery.Stopped;
+      throw error;
+    } finally {
+      job.signal.removeEventListener("abort", cancel);
+      if (active === job) {
+        active = undefined;
+        options.onRunningChange?.(false);
+      }
+    }
+  }
+  async function manual(action: Action) {
+    if (closed) return Delivery.Stopped;
+    if (
+      ("at" in action && !valid(action.at)) ||
+      ("to" in action && !valid(action.to))
+    )
+      return Delivery.Rejected;
+    interrupt();
+    const { signal } = manualStop;
+    try {
+      await enqueue(options.manualDispatch ?? dispatch, action, signal);
+      return signal.aborted ? Delivery.Stopped : Delivery.Applied;
+    } catch (error) {
+      if (signal.aborted) return Delivery.Stopped;
+      throw error;
+    }
   }
   async function consume(connection: AbortController, provider: Transcriber) {
     const { signal } = connection;
@@ -119,9 +178,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     command,
     interrupt,
     stop,
-    manual(action: Action) {
-      return closed ? Promise.resolve(Delivery.Stopped) : control.run(action);
-    },
+    manual,
     listen() {
       if (closed || !speech) throw Error("Speech unavailable");
       if (!listening) {
@@ -149,7 +206,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     async close() {
       closed = true;
       stop();
-      await task;
+      await Promise.all([task, tail]);
     },
   };
 }

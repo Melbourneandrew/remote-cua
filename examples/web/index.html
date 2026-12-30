@@ -106,6 +106,26 @@
         background 0.2s,
         border-color 0.2s;
     }
+    #progress:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    #progress::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border: 2px solid #555;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @media (prefers-reduced-motion: reduce) {
+      #progress::before { animation: none }
+    }
     output {
       text-align: center;
       line-height: 18px;
@@ -225,7 +245,9 @@
     </div>
   </main>
   <footer>
-    <span id="heard"></span><output>Connecting…</output>
+    <span id="heard"></span>
+    <span id="progress" role="status" hidden>Working… · Esc to stop</span>
+    <output>Connecting…</output>
     <form>
       <div id="listening" role="status">
         Listening<span id="bars" aria-hidden="true"></span>

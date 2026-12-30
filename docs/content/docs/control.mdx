@@ -7,6 +7,12 @@ description: The model sees the full request and the screen. The controller vali
 
 Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot when it needs another gesture, up to four calls per request. “Input sent” means the relay received the events. Check the result on screen.
 
+## Command status
+
+The spinner follows the SDK’s `onRunningChange` callback from command acceptance through the final screen check. The viewer keeps a second typed command in the input until you submit it again. The SDK returns `Delivery.Busy` for overlapping requests without queuing them or replacing the active command.
+
+Clicking, scrolling or typing directly in the desktop interrupts automation while keeping the microphone open. Manual gestures go to the relay in order. Escape cancels pending input and stops listening.
+
 ## Model tools
 
 The live controller requests one structured response with each screenshot. These are the action names the model can return.

@@ -36,6 +36,13 @@ function send(type: Message, data?: unknown) {
   if (socket.readyState === WebSocket.OPEN)
     socket.send(JSON.stringify({ type, data }));
 }
+let running = false;
+function setRunning(value: boolean) {
+  running = value;
+  form.setAttribute("aria-busy", String(value));
+  document.getElementById("progress")!.hidden = !value;
+  output.hidden = value;
+}
 function mute() {
   generation++;
   form.classList.remove("active");
@@ -145,6 +152,9 @@ socket.onmessage = ({ data: raw }) => {
     case Message.Heard:
       heard.textContent = data ? "“" + data + "”" : "";
       break;
+    case Message.Running:
+      setRunning(data === true);
+      break;
     case Message.Status:
       output.value =
         data === "Listening" ? "Speak a command · Esc to stop" : data;
@@ -152,6 +162,7 @@ socket.onmessage = ({ data: raw }) => {
   }
 };
 socket.onclose = () => {
+  setRunning(false);
   mute();
   decoder?.close();
   cursor?.dispose();
@@ -162,10 +173,10 @@ socket.onclose = () => {
 document.querySelector("form")!.onsubmit = (e) => {
   e.preventDefault();
   const text = input.value.trim();
+  if (!text || (running && !/^stop[.!]?$/i.test(text))) return;
   input.value = "";
-  if (!text) return;
   cursor?.resume(epoch);
-  if (/^stop$/i.test(text)) {
+  if (/^stop[.!]?$/i.test(text)) {
     cursor?.stop();
     return;
   }
@@ -245,7 +256,7 @@ surface.onpointerup = (e) => {
 };
 surface.onwheel = (e) => {
   const p = point(e);
-  if (p) {
+  if (p && e.deltaY) {
     cursor?.resume(epoch);
     cursor?.stop(InterruptCause.Manual);
     send(Message.Manual, { ...p, steps: e.deltaY });
