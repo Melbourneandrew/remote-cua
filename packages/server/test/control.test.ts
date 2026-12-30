@@ -270,28 +270,25 @@ test("Enter and repeated scrolls can continue until the model finishes", async (
   assert.deepEqual(sent[0], { kind: ActionKind.Key, key: Key.Enter });
   assert.ok(sent.slice(1).every((a) => a.kind === ActionKind.Scroll));
 });
-test("discard a stale proposal and plan on fresh pixels without replaying input", async () => {
+test("animation during planning does not veto input and the next decision sees new pixels", async () => {
   let revision = 0;
   const sent: Action[] = [];
   const host = controller(
-    new FrameSource(async () => Uint8Array.of(revision)),
+    new FrameSource(async () => Uint8Array.of(revision++)),
     async (a) => {
       sent.push(a);
     },
     {
       propose: async ({ screen }) => {
-        if (sent.length) return { action: Tool.Done };
-        assert.equal(screen.jpeg[0], revision);
-        if (revision === 0) {
-          revision++;
-          return fill;
-        }
-        return { ...fill, action: Tool.Click, x: 250, y: 750 };
+        if (screen.jpeg[0] === 0) return { action: Tool.Click, x: 250, y: 750 };
+        assert.equal(screen.jpeg[0], 1);
+        assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
+        return { action: Tool.Done };
       },
     },
   );
   assert.equal(await host.run("Find Acme"), Delivery.Completed);
-  assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
+  assert.equal(revision, 2);
 });
 test("field replacement executes directly with one decision and an automatic result", async () => {
   const sent: Action[] = [];
@@ -328,22 +325,6 @@ test("missing pointer coordinates and obsolete more flags never dispatch", async
     assert.equal(await host.run("Interact"), Delivery.Rejected);
   }
 });
-test("screen churn consumes a configured step without clicking stale coordinates", async () => {
-  let revision = 1;
-  const host = controller(
-    new FrameSource(async () => Uint8Array.of(revision)),
-    async () => assert.fail(),
-    {
-      propose: async () => {
-        assert.equal(revision++, 1);
-        return fill;
-      },
-    },
-    { maxSteps: 1 },
-  );
-  assert.equal(await host.run("Search"), Delivery.StepLimit);
-});
-
 test("host permissions cover a whole edit before even the focus click", async () => {
   const host = controller(
     source(),
@@ -361,4 +342,42 @@ test("host permissions cover a whole edit before even the focus click", async ()
     },
   );
   assert.equal(await host.run("Find Acme"), Delivery.Denied);
+});
+
+test("a blinking caret cannot invalidate a terminal decision", async () => {
+  let calls = 0;
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(++calls)),
+    async () => assert.fail(),
+    {
+      propose: async () => ({ action: Tool.Done }),
+    },
+    { maxSteps: 1 },
+  );
+  assert.equal(await host.run("Finish"), Delivery.Completed);
+  assert.equal(calls, 1);
+});
+
+test("native tool errors go back to the model without dispatching invalid input", async () => {
+  const sent: Action[] = [];
+  const host = controller(
+    source(),
+    async (a) => {
+      sent.push(a);
+    },
+    {
+      propose: async ({ conversation, onAssistant }) => {
+        if (!conversation?.length) {
+          onAssistant?.({ id: "bad-coordinate" });
+          return { action: Tool.Click, x: 1202, y: 300 };
+        }
+        if (sent.length) return { action: Tool.Done };
+        assert.match(conversation[0]!.result, /x.*1000/);
+        return { action: Tool.Click, x: 250, y: 750 };
+      },
+    },
+    { maxSteps: 3 },
+  );
+  assert.equal(await host.run("Select"), Delivery.Completed);
+  assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
 });

@@ -37,15 +37,18 @@ export async function plan(
   });
   signal.throwIfAborted();
   const parsed = proposal.safeParse(raw);
-  if (!parsed.success) return null;
-  const actions = decode(parsed.data);
-  return actions
-    ? {
-        actions,
-        assistant: assistant ?? raw,
-        done: parsed.data.action === Gesture.Done,
-      }
-    : null;
+  const actions = parsed.success ? decode(parsed.data) : null;
+  if (!actions && assistant === undefined) return null;
+  return {
+    actions,
+    assistant: assistant ?? raw,
+    done: parsed.data?.action === Gesture.Done,
+    error: parsed.success
+      ? "Check required arguments for the chosen gesture."
+      : parsed.error.issues
+          .map((issue) => issue.path.join(".") + " " + issue.message)
+          .join(", "),
+  };
 }
 function decode({
   action,

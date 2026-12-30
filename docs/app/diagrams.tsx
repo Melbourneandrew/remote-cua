@@ -94,10 +94,10 @@ const messages: [Lane, Lane, string, boolean?][] = [
   [Sandbox, Host, "Screenshot"],
   [Host, Providers, "Goal + image"],
   [Providers, Host, "Click coordinates"],
-  [Sandbox, Host, "Fresh image"],
   [Host, Sandbox, "Click", true],
   [Sandbox, Host, "New frame"],
   [Host, Browser, "Updated view"],
+  [Host, Providers, "Result + screenshot"],
 ];
 export function ClickSequence() {
   return (
@@ -109,12 +109,11 @@ export function ClickSequence() {
           ))}
         </div>
         <ol>
-          {messages.map(([from, to, label, checkScreen]) => (
+          {messages.map(([from, to, label, checkInterruption]) => (
             <li key={label}>
-              {checkScreen && (
+              {checkInterruption && (
                 <div className="gate">
-                  Continue only if the screen is unchanged and the user hasn’t
-                  interrupted.
+                  Cancel pending input if the user interrupts.
                 </div>
               )}
               <div className="signal">

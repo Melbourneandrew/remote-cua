@@ -9,7 +9,7 @@ export interface ApplicationPolicy {
 
 export interface ExecutionOptions {
   policy?: ApplicationPolicy;
-  /** Planning attempts per command, including stale-screen retries. Omit for unlimited. */
+  /** Planning attempts per command. Omit for unlimited. */
   maxSteps?: number;
 }
 export function validateExecution({

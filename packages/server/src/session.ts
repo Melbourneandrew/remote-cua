@@ -164,7 +164,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
       options.onReady?.();
       for await (const item of source.commands) {
         if (signal.aborted) break;
-        void command(item.text, item.frameId).catch((error) => {
+        void command(item.text).catch((error) => {
           if (!closed) options.onError(error);
         });
       }

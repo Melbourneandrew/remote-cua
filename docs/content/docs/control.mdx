@@ -37,7 +37,7 @@ Pass `maxSteps` to `openDesktopSession` to limit each typed or spoken command in
 const session = openDesktopSession({ frames, speech, model, dispatch, onError, maxSteps: 20 })
 ```
 
-Use a positive integer. Each planning attempt counts once, including stale-screen retries and terminal decisions. If the last attempt dispatches input without a terminal decision, the result is `Delivery.StepLimit`. Manual input is independent. The default is unlimited, so a looping model can incur charges until interrupted.
+Use a positive integer. Each planning attempt counts once, including invalid tool calls and terminal decisions. If the last attempt dispatches input without a terminal decision, the result is `Delivery.StepLimit`. Manual input is independent. The default is unlimited, so a looping model can incur charges until interrupted.
 
 ## Command status
 

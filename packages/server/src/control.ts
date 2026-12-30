@@ -202,8 +202,6 @@ export function controller(
               policy?.instructions,
             );
             if (!proposal) return Delivery.Rejected;
-            const latest = await frames.fresh();
-            job.signal.throwIfAborted();
             const record = (result: string, terminal = false) => {
               conversation.push({
                 ...(step === 1 ? { command } : {}),
@@ -221,29 +219,27 @@ export function controller(
                   screen: { ...old.screen, jpeg: new Uint8Array() },
                 };
             };
-            if (latest.frameId !== screen.frameId) {
-              record("Skipped. The screen changed before execution.");
-              if (step === maxSteps) return Delivery.StepLimit;
-              screen = latest;
-              continue;
-            }
-            if (!proposal.actions.length) {
+            job.signal.throwIfAborted();
+            if (!proposal.actions) {
+              record("No input sent. Invalid act arguments. " + proposal.error);
+            } else if (!proposal.actions.length) {
               record(
                 proposal.done ? "Completed." : "Stopped without further input.",
                 true,
               );
               return proposal.done ? Delivery.Completed : Delivery.NoTarget;
+            } else {
+              if (policy?.allow && policy.allow(proposal.actions) !== true) {
+                record("Denied by the application.", true);
+                return Delivery.Denied;
+              }
+              for (const action of proposal.actions) {
+                job.signal.throwIfAborted();
+                await dispatch(action, job.signal);
+                job.signal.throwIfAborted();
+              }
+              record("Input sent.");
             }
-            if (policy?.allow && policy.allow(proposal.actions) !== true) {
-              record("Denied by the application.", true);
-              return Delivery.Denied;
-            }
-            for (const action of proposal.actions) {
-              job.signal.throwIfAborted();
-              await dispatch(action, job.signal);
-              job.signal.throwIfAborted();
-            }
-            record("Input sent.");
             if (step === maxSteps) return Delivery.StepLimit;
             await new Promise((resolve) => setTimeout(resolve, 150));
             job.signal.throwIfAborted();

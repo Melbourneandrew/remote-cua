@@ -26,12 +26,12 @@ The directories `packages/sandboxes/` and `packages/models/` organize source. [n
 
 1. [screen-relay](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) separates viewing and input. The [host](../examples/web/native.ts) opens a view-only H.264 stream using the pinned SDK. The [viewer](../examples/web/playback.ts) uses WebCodecs and acknowledges drawn frames. No WebRTC is required. JPEG polling is the fallback.
 2. The controller receives voice directly. Relay microphone injection would send the user's speech into guest applications and compete for input ownership. The controller takes separate model screenshots on demand and on video activity during speech.
-3. The transcription adapter tags a final utterance with the latest sampled screen revision. The controller rejects a mismatch before inference and checks a fresh capture before dispatch. See [timing precedents and limits](content/docs/perception.mdx).
+3. On final transcription, the agent receives the current screenshot. Pixel changes alone never cancel a gesture. See [timing precedents and limits](content/docs/perception.mdx).
 4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. The core Duplex interface also accepts native asynchronous events without speech boundaries. Native Interaction is pending. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
 
 ## Sequence for a spoken click
 
-The browser connects to one trusted server. Its WebSocket host forwards video and runs the SDK controller. The two streams stay open through inference. The diagram shows one frame and one utterance. A mismatch at either screen check stops the click.
+The browser connects to one trusted server. Its WebSocket host forwards video and runs the SDK controller. The two streams stay open through inference. The diagram shows one frame and one utterance. Manual interruption cancels pending input.
 
 ```mermaid
 sequenceDiagram
@@ -52,23 +52,19 @@ sequenceDiagram
         S-->>B: Show partial text
     end
     T->>S: Final transcript
-    S->>S: Pin latest screen revision
-    S->>D: Check current screen
+    S->>D: Capture screen
     D-->>S: Screenshot
-    opt Revision still matches
-        S->>M: Full request + screenshot
-        M-->>S: act(click, x, y)
-        S->>D: Recheck screen
-        D-->>S: Fresh screenshot
-        alt Unchanged and no interruption
-            S->>D: Click
-            D-->>S: Updated video
-            S-->>B: Display result
-            S->>M: Tool result with updated screenshot
-            M-->>S: act(done) or next gesture
-        else Screen changed or user interrupted
-            S->>S: Discard click
-        end
+    S->>M: Full request + screenshot
+    M-->>S: act(click, x, y)
+    alt User interrupted
+        S->>S: Discard pending input
+    else Active
+        S->>D: Click
+        D-->>S: Updated video
+        S-->>B: Display result
+        D-->>S: New screenshot
+        S->>M: Tool result with screenshot
+        M-->>S: act(done) or next gesture
     end
 ```
 
@@ -80,7 +76,7 @@ The live host sends the full final utterance or typed request and a screenshot t
 
 The [planner](../packages/server/src/plan.ts) keeps the system prompt and optional host instructions stable. One native [act tool](../packages/server/src/gestures.ts) describes the gestures and parameters. Model requests include the original aspect ratio JPEG. Positions use normalized 0–1000 coordinates. A host may veto a complete gesture with `policy.allow`. An approved field edit executes directly and can type into the wrong control if the click misses. Use isolated desktops and synthetic data.
 
-The controller appends calls and results to the session and returns screenshots automatically. It records skipped input when the screen changes during inference. A new command appends a user message. A reconnect starts fresh. See [history and image limits](agent-loop.md) and the [tool reference](content/docs/control.mdx). The model chooses `done` or `abstain`. The optional `maxSteps` counts planning attempts per command and defaults to unlimited. Interruptions cancel pending input.
+The controller appends calls and results to the session and returns screenshots automatically. Invalid native tool arguments return a validation error and screenshot so the model can correct them. A new command appends a user message. A reconnect starts fresh. See [history and image limits](agent-loop.md) and the [tool reference](content/docs/control.mdx). The model chooses `done` or `abstain`. The optional `maxSteps` counts planning attempts per command and defaults to unlimited. Interruptions cancel pending input.
 
 The [relay viewer](https://github.com/vercel-labs/screen-relay/blob/f2c87b96226d5393bf6a0cde3396f23679c4185c/viewer/main.ts#L155-L172) derives its cursor from local pointer events. Our [overlay](../packages/browser/src/index.ts) shows commanded positions, independent of the human cursor. It maps through the letterboxed surface, rejects old generations and hides on Escape or pointer-down. Pointer input interrupts the pending action while speech capture continues. Escape, the stop button or a spoken stop end listening. Delivered input cannot be undone. The overlay is outside the guest image.
 

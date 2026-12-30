@@ -125,7 +125,9 @@ test("a slow frame consumer does not build a backlog", async () => {
   assert.equal(captures, 2);
 });
 
-test("use the screen at finalization and replan changes during inference", async () => {
+test("speech uses current pixels and tolerates animation during inference", async () => {
+  const delivered = gate();
+  let inputs = 0;
   let value = 1;
   const frames = new FrameSource(async () => Uint8Array.of(value));
   await frames.read();
@@ -134,15 +136,18 @@ test("use the screen at finalization and replan changes during inference", async
   const session = openDesktopSession({
     frames,
     onError: assert.fail,
-    dispatch: async () => assert.fail(),
+    dispatch: async () => {
+      inputs++;
+    },
     onDelivery(result) {
       results.push(result);
+      delivered.resolve();
     },
     model: {
       async propose({ screen }) {
         if (value === 3) {
           assert.equal(screen.jpeg[0], 3);
-          return null;
+          return { action: Tool.Done };
         }
         assert.equal(screen.jpeg[0], 2);
         value++;
@@ -168,10 +173,10 @@ test("use the screen at finalization and replan changes during inference", async
   session.audio(new Uint8Array(1600));
   await tick();
   value++;
-  await frames.read();
   finish();
-  await tick();
-  assert.deepEqual(results, [Delivery.Rejected]);
+  await delivered.promise;
+  assert.equal(inputs, 1);
+  assert.deepEqual(results, [Delivery.Completed]);
   await session.close();
   await task;
 });

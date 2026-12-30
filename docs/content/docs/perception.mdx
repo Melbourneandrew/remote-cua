@@ -15,9 +15,9 @@ Voice commands go directly to the controller. The relay microphone channel is fo
 
 ## Model frames
 
-While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. The transcription adapter tags each final utterance with the latest sampled screen revision. The controller checks the current screenshot against that revision before inference and captures again before sending a click. A mismatch cancels the click. Draw acknowledgements govern video delivery only.
+While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. When speech is finalized, the server sends the current screenshot with the command. After each gesture the model receives the result and an updated screenshot. Draw acknowledgements govern video delivery only.
 
-This policy uses the screen at transcription completion. If you say “click that” and change pages before the final transcript arrives, the model may see the new page. A blinking caret can also cause a retry. The SDK retains no audio-to-frame history. The short audio queue used while transcription connects is independent of screen timing.
+A blinking caret or animation no longer cancels a command. A target can move during inference, so a gesture can land in the wrong place. Manual interruption cancels pending input. The SDK retains no audio-to-frame history. The short audio queue used while transcription connects is independent of screen timing.
 
 ## Timing precedents
 
