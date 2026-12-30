@@ -7,6 +7,26 @@ description: The model sees the full request and the screen. The controller vali
 
 Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot when it needs another gesture, up to four calls per request. “Input sent” means the relay received the events. Check the result on screen.
 
+## Model tools
+
+The live controller requests one structured response with each screenshot. These are the action names the model can return.
+
+| Action | Effect |
+| --- | --- |
+| `click`, `double_click`, `move` | Click, double-click or hover at a point |
+| `drag` | Hold the primary button between two points |
+| `scroll_up`, `scroll_down` | Send three wheel steps at a point |
+| `type` | Type into the currently focused control |
+| `press` | Send one supported key or Ctrl+A |
+| `fill`, `fill_and_enter` | Click a field, check focus, select all, replace text and optionally press Enter |
+| `abstain` | Stop without another input |
+
+Text is limited to 160 UTF-16 code units without ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. Enter ends the sequence. There is no general shell, browser DOM or file tool.
+
+A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. If only two calls remain the controller skips the close-up. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
+
+This describes the live server controller. The core `openSession()` proposal stream still exposes clicks only. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
+
 ## Point and click
 
 Try **Move to the region button**, **Select last month** or **Click Search accounts**. Visual targets require a vision key. Coordinates use a top-left origin, normalized independently across both axes.

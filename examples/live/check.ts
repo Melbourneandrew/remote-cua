@@ -11,7 +11,12 @@ const socket = new WebSocket(url.replace("http", "ws") + "/session", {
 });
 const state = () =>
   JSON.parse(
-    exec("docker", ["exec", "rcua-live", "cat", "/tmp/rc-state"]).toString(),
+    exec("docker", [
+      "exec",
+      process.env.LIVE_CONTAINER ?? "rcua-live",
+      "cat",
+      "/tmp/rc-state",
+    ]).toString(),
   );
 const send = (type: Message, data?: unknown) =>
   socket.send(JSON.stringify({ type, data }));

@@ -18,6 +18,7 @@ import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 import { InputKind, type Transcriber } from "remote-cua";
 
+import { refineField } from "./grounding.js";
 import { Message } from "./shared.js";
 const port = Number(process.env.LIVE_PORT ?? 8744);
 const host = "127.0.0.1:" + port;
@@ -138,9 +139,17 @@ async function start(ws: WebSocket) {
         if (!manual) send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
     vision && {
+      refineField: (command, screen, at, signal) =>
+        refineField(
+          "vision" in vision ? vision.vision : vision,
+          command,
+          screen,
+          at,
+          signal,
+        ),
       async propose(request) {
         // Match the model's 0–1000 coordinate space to pixel positions.
-        // Both axes are independent. Never pad or crop the model image.
+        // The planning image always shows the full screen.
         const jpeg = await sharp(request.screen.jpeg)
           .resize(1000, 1000, { fit: "fill" })
           .jpeg({ quality: 92 })
@@ -232,7 +241,10 @@ async function start(ws: WebSocket) {
     const messages: Record<Delivery, string> = {
       [Delivery.Applied]: "Input sent",
       [Delivery.Changed]: "The screen changed. Please try again.",
-      [Delivery.Limit]: "Paused to avoid repeating a step. Check the screen.",
+      [Delivery.Limit]:
+        "Stopped at the step or repetition limit. Check the screen.",
+      [Delivery.FocusUnconfirmed]:
+        "Couldn’t confirm the field had focus. No text entered.",
       [Delivery.Rejected]:
         typeof command === "string"
           ? "No valid action returned. Check the screen."
@@ -321,7 +333,7 @@ async function start(ws: WebSocket) {
       if (mic === now) mute();
     }
   }
-  let last = 0;
+
   ws.on("message", (raw, binary) => {
     void (async () => {
       if (binary) {
@@ -407,15 +419,12 @@ async function start(ws: WebSocket) {
         }
         return;
       }
-      if (
-        type === Message.Command &&
-        typeof data === "string" &&
-        data.length <= 200
-      ) {
+      if (type === Message.Command && typeof data === "string") {
+        if (data.length > 200)
+          return status("Command too long. Use up to 200 characters.");
         if (/^stop$/i.test(data.trim())) return stop();
         send(Message.Heard, data);
-        if (Date.now() - last < 250) return;
-        last = Date.now();
+
         status("Working…");
         return run(data, frames.revision);
       }

@@ -138,6 +138,7 @@ test("voice phrasing resolves to the same action and reports distinct failures",
 });
 
 enum Tool {
+  Fill = "fill",
   Submit = "fill_and_enter",
   Click = "click",
   Press = "press",
@@ -156,13 +157,14 @@ test("full unmodified request and pixels go to the model before action validatio
   const sent: Action[] = [];
   const request = "Search accounts for field.work.";
   const host = controller(
-    source(),
+    new FrameSource(async () => Uint8Array.of(sent.length + 1)),
     async (a) => {
       sent.push(a);
     },
     {
       async propose({ command, screen }) {
         assert.equal(command, request);
+        if (sent.length) return { focused: true };
         assert.deepEqual(screen.jpeg, Uint8Array.of(1));
         return { ...fill, more: true };
       },
@@ -226,4 +228,107 @@ test("a follow-up uses the changed screen and original goal", async () => {
   );
   assert.equal(await host.run("Show Europe"), Delivery.Applied);
   assert.deepEqual(seen, [1, 2]);
+});
+test("a missed field click cannot type into an unchanged screen", async () => {
+  const sent: Action[] = [];
+  const host = controller(
+    source(),
+    async (a) => {
+      sent.push(a);
+    },
+    { propose: async () => fill },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.FocusUnconfirmed);
+  assert.deepEqual(
+    sent.map((a) => a.kind),
+    [ActionKind.Click],
+  );
+});
+test("a standalone Enter cannot authorize another step", async () => {
+  const sent: Action[] = [];
+  const host = controller(
+    source(),
+    async (a) => {
+      sent.push(a);
+    },
+    {
+      propose: async () => ({
+        ...fill,
+        action: Tool.Press,
+        text: Key.Enter,
+        more: true,
+      }),
+    },
+  );
+  assert.equal(await host.run("Submit"), Delivery.Applied);
+  assert.equal(sent.length, 1);
+});
+test("model-backed input fails closed on changed screen or repeated action", async () => {
+  let revision = 0;
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(revision)),
+    async () => assert.fail(),
+    {
+      propose: async () => {
+        revision++;
+        return fill;
+      },
+    },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Changed);
+  let count = 0;
+  const repeat = controller(
+    source(),
+    async () => {
+      count++;
+    },
+    { propose: async () => ({ ...fill, action: Tool.Click, more: true }) },
+  );
+  assert.equal(await repeat.run("Do this"), Delivery.Limit);
+  assert.equal(count, 1);
+});
+test("a changed frame during focus confirmation cancels the rest of a fill", async () => {
+  let revision = 1;
+  const sent: Action[] = [];
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(revision)),
+    async (a) => {
+      sent.push(a);
+      revision++;
+    },
+    {
+      propose: async () => {
+        if (!sent.length) return fill;
+        revision++;
+        return { focused: true };
+      },
+      refineField: async () => at,
+    },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Changed);
+  assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
+});
+test("the four-call budget includes zoom and focus confirmation", async () => {
+  let calls = 0,
+    revision = 1;
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(revision)),
+    async () => {
+      revision++;
+    },
+    {
+      propose: async () => {
+        calls++;
+        if (calls === 1) return { ...fill, action: Tool.Click, more: true };
+        if (calls === 2) return { ...fill, action: Tool.Fill, more: true };
+        return { focused: true };
+      },
+      refineField: async () => {
+        calls++;
+        return at;
+      },
+    },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Limit);
+  assert.equal(calls, 4);
 });

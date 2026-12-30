@@ -1,4 +1,4 @@
-import { plan } from "./plan.js";
+import { plan, confirmFocus } from "./plan.js";
 import {
   type DesktopModel,
   InputKind,
@@ -138,13 +138,26 @@ export enum Delivery {
   NoVision,
   NoTarget,
   Limit,
+  FocusUnconfirmed,
 }
 export function controller(
   frames: FrameSource,
   dispatch: (action: Action, signal: AbortSignal) => Promise<void>,
-  backend?: Predictor | { propose: DesktopModel },
+  backend?:
+    | Predictor
+    | {
+        propose: DesktopModel;
+        refineField?: (
+          command: string,
+          screen: Screen,
+          at: Point,
+          signal: AbortSignal,
+        ) => Promise<Point | null>;
+      },
 ) {
   const model = backend && "propose" in backend ? backend.propose : undefined;
+  const refineField =
+    backend && "refineField" in backend ? backend.refineField : undefined;
   const predictor = backend && "predict" in backend ? backend : undefined;
   let active: AbortController | undefined;
   return {
@@ -162,7 +175,9 @@ export function controller(
         if (model && typeof command === "string") {
           const history: Action[][] = [];
           let screen = current;
-          for (let i = 0; i < 4; i++) {
+          let remaining = 4;
+          while (remaining-- > 0) {
+            job.signal.throwIfAborted();
             const proposal = await plan(
               model,
               command,
@@ -172,6 +187,26 @@ export function controller(
             );
             if (!proposal) return Delivery.Rejected;
             if (!proposal.actions.length) return Delivery.NoTarget;
+            const first = proposal.actions[0];
+            if (
+              first.kind === ActionKind.Click &&
+              proposal.actions.length > 1
+            ) {
+              // Reserve a model call for focus confirmation before clicking.
+              if (remaining < 1) return Delivery.Limit;
+              if (refineField && remaining >= 2) {
+                remaining--;
+                const at = await refineField(
+                  command,
+                  screen,
+                  first.at,
+                  job.signal,
+                );
+                job.signal.throwIfAborted();
+                if (!at || !valid(at)) return Delivery.NoTarget;
+                first.at = at;
+              }
+            }
             if (
               history.some(
                 (prior) =>
@@ -184,6 +219,31 @@ export function controller(
             for (const action of proposal.actions) {
               job.signal.throwIfAborted();
               await dispatch(action, job.signal);
+              job.signal.throwIfAborted();
+              if (
+                action.kind === ActionKind.Click &&
+                proposal.actions.length > 1
+              ) {
+                if (remaining-- <= 0) return Delivery.Limit;
+                await new Promise((resolve) => setTimeout(resolve, 100));
+                job.signal.throwIfAborted();
+                const focused = await frames.fresh();
+                if (focused.frameId === screen.frameId)
+                  return Delivery.FocusUnconfirmed;
+                if (
+                  !(await confirmFocus(
+                    model,
+                    command,
+                    focused,
+                    job.signal,
+                    action.at.x,
+                    action.at.y,
+                  ))
+                )
+                  return Delivery.FocusUnconfirmed;
+                if ((await frames.fresh()).frameId !== focused.frameId)
+                  return Delivery.Changed;
+              }
             }
             if (!proposal.more) return Delivery.Applied;
             history.push(proposal.actions);

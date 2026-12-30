@@ -171,7 +171,16 @@ export function gatewaySession({
     const { output } = await generateText({
       model: gateway(visionRoute),
       maxRetries: 0,
-      reasoning: visionRoute === VisionRoute.Inkling ? Wire.Minimal : undefined,
+      reasoning:
+        visionRoute === VisionRoute.Inkling
+          ? Wire.Minimal
+          : visionRoute === VisionRoute.InklingMini
+            ? Wire.None
+            : undefined,
+      providerOptions:
+        visionRoute === VisionRoute.CerebrasQwen
+          ? { gateway: { only: [Wire.Cerebras] } }
+          : undefined,
       abortSignal: signal,
       output: Output.object({ schema: jsonSchema(schema) }),
       system,

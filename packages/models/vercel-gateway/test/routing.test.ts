@@ -28,3 +28,34 @@ test("Qwen sends a screenshot to Cerebras only and stops on capacity errors", as
   assert.deepEqual(body.providerOptions.gateway.only, [Provider.Cerebras]);
   assert(requests[0].includes(Buffer.from(screen.jpeg).toString("base64")));
 });
+test("structured desktop proposals honor the same provider pin", async (t) => {
+  const { screen } = fixture(800, 0.2, 0.5);
+  const bodies: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: unknown, init: RequestInit) => {
+      bodies.push(String(init.body));
+      return new Response("unavailable", { status: 503 });
+    },
+  );
+  const { propose } = gatewaySession({
+    apiKey: "offline",
+    visionRoute: VisionRoute.CerebrasQwen,
+  });
+  await assert.rejects(
+    propose({
+      command: "Switch to last month",
+      system: "Choose one action",
+      screen,
+      signal: AbortSignal.timeout(3000),
+      schema: {},
+    }),
+  );
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(JSON.parse(bodies[0]).providerOptions.gateway.only, [
+    Provider.Cerebras,
+  ]);
+  assert.ok(bodies[0].includes("Switch to last month"));
+  assert.ok(bodies[0].includes(Buffer.from(screen.jpeg).toString("base64")));
+});

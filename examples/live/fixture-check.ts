@@ -5,12 +5,20 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { Message } from "./shared.js";
 import assert from "node:assert/strict";
-const socket = new WebSocket("ws://127.0.0.1:8744/session", {
-  origin: "http://127.0.0.1:8744",
-});
+const socket = new WebSocket(
+  "ws://127.0.0.1:" + (process.env.LIVE_PORT ?? 8744) + "/session",
+  {
+    origin: "http://127.0.0.1:" + (process.env.LIVE_PORT ?? 8744),
+  },
+);
 const state = () =>
   JSON.parse(
-    exec("docker", ["exec", "rcua-live", "cat", "/tmp/rc-state"]).toString(),
+    exec("docker", [
+      "exec",
+      process.env.LIVE_CONTAINER ?? "rcua-live",
+      "cat",
+      "/tmp/rc-state",
+    ]).toString(),
   );
 const send = (type: Message, data?: unknown) =>
   socket.send(JSON.stringify({ type, data }));
