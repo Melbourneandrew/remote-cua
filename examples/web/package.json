@@ -1,7 +1,22 @@
 {
   "name": "@remote-cua/web",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "python3 -m http.server 8741 --bind 127.0.0.1 --directory public"
+    "dev": "./start.sh",
+    "build": "esbuild viewer.ts --bundle --format=esm --outfile=public/viewer.js && cp index.html pcm.js public/"
+  },
+  "dependencies": {
+    "@remote-cua/browser": "workspace:*",
+    "@remote-cua/cerebras": "workspace:*",
+    "@remote-cua/server": "workspace:*",
+    "@remote-cua/vercel-gateway": "workspace:*",
+    "@remote-cua/vercel-sandbox": "workspace:^",
+    "@types/ws": "8",
+    "esbuild": "0.28.2",
+    "remote-cua": "workspace:*",
+    "screen-relay": "0.2.0",
+    "sharp": "0.34.5",
+    "ws": "8"
   }
 }

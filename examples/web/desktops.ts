@@ -22,6 +22,7 @@ export function newDesktop(image: string) {
         "--pull=never",
         "--rm",
         "-d",
+        "--shm-size=512m",
         "-p",
         "127.0.0.1::8080",
         image,
@@ -34,7 +35,7 @@ export function newDesktop(image: string) {
     const address = await docker("port", id, "8080/tcp");
     const port = Number(/^127\.0\.0\.1:(\d+)$/.exec(address)?.[1]);
     if (!port) throw Error("Missing local desktop port");
-    await docker("cp", "desktop.py", id + ":/tmp/desktop.py");
+
     for (let attempt = 0; attempt < 40; attempt++) {
       signal.throwIfAborted();
       const status = await docker("exec", id, "screen-relay", "status").catch(
@@ -49,8 +50,8 @@ export function newDesktop(image: string) {
           "-e",
           "XAUTHORITY=/home/node/.local/state/screen-relay/default/Xauthority",
           id,
-          "python3",
-          "/tmp/desktop.py",
+          "sh",
+          "/opt/web/launch.sh",
         );
         const relay = await dockerDesktop(id, port).acquire(signal);
         defer(() => relay.release());
@@ -114,7 +115,7 @@ export class Desktops {
 }
 export function launchDesktop(signal: AbortSignal) {
   return createComputer({
-    sandbox: newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-eval"),
+    sandbox: newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-web"),
     signal,
   });
 }

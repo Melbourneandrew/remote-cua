@@ -14,4 +14,5 @@ export enum Message {
   Reset,
   Heard,
   Interrupt,
+  Keyboard,
 }

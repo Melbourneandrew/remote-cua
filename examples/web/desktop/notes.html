@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Review notes</title>
+  <style>
+    :root {
+      background: #141414;
+      color: #eee;
+      color-scheme: dark;
+      font:
+        18px/1.7 "Liberation Sans",
+        sans-serif;
+    }
+    body {
+      max-width: 620px;
+      margin: 10vh auto;
+    }
+    p {
+      color: #bbb;
+    }
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      background: #202020;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 10px;
+      font: inherit;
+      padding: 18px;
+    }
+  </style>
+  <h1>Revenue review</h1>
+  <p>
+    Compare last month’s European accounts with last quarter. Which accounts
+    grew the fastest?
+  </p>
+  <textarea
+    aria-label="Review notes"
+    rows="8"
+    placeholder="Write your notes here"
+  ></textarea>
+  <script>
+    const notes = document.querySelector("textarea");
+    notes.value = localStorage.notes || "";
+    notes.oninput = () => {
+      localStorage.notes = notes.value;
+    };
+  </script>
+</html>

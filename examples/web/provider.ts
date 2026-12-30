@@ -13,7 +13,7 @@ export function dockerDesktop(name = "rcua-live", port = 8743) {
   const docker = defineSandbox<string>({
     accepts: (v): v is string => typeof v === "string" && /^\w[-\w]*$/.test(v),
     async create() {
-      throw Error("Run examples/live/start.sh first");
+      throw Error("Run examples/web/start.sh first");
     },
     async destroy() {},
   });

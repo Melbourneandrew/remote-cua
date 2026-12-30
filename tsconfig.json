@@ -19,6 +19,6 @@
     "packages/**/*.ts",
     "evals/**/*.ts",
     "experiments/desktop/*.ts",
-    "examples/live/*.ts"
+    "examples/web/*.ts"
   ]
 }

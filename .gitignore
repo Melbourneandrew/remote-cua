@@ -17,3 +17,7 @@ out/
 *.tsbuildinfo
 !experiments/gemini/timings.jsonl
 .source/
+
+examples/web/public/viewer.js
+examples/web/public/index.html
+examples/web/public/pcm.js

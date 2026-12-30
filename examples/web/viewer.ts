@@ -12,8 +12,17 @@ const surface = document.querySelector("main")!,
 const heard = document.getElementById("heard")!,
   form = document.querySelector("form")!;
 const waveform = meter(document.getElementById("bars")!);
-const desktopId = await sidebar();
-const socket = new WebSocket("ws://" + location.host + "/session/" + desktopId);
+const desktopId = await sidebar().catch(() => {
+  output.value = "No desktop host connected. Run pnpm dev locally.";
+  return undefined;
+});
+if (!desktopId) throw Error("Desktop host unavailable");
+const socket = new WebSocket(
+  (location.protocol === "https:" ? "wss://" : "ws://") +
+    location.host +
+    "/session/" +
+    desktopId,
+);
 let cursor: ReturnType<typeof bindCursor> | undefined,
   decoder: ReturnType<typeof playback>,
   epoch = 0;
@@ -220,6 +229,7 @@ function point(e: MouseEvent) {
 }
 let down: ReturnType<typeof point>;
 surface.onpointerdown = (e) => {
+  surface.focus();
   down = point(e);
   surface.setPointerCapture(e.pointerId);
 };
@@ -244,4 +254,40 @@ surface.onwheel = (e) => {
 window.addEventListener("pagehide", () => {
   mute();
   socket.close();
+});
+
+// Only the focused desktop receives direct keyboard input. The composer stays local.
+surface.addEventListener("keydown", (event) => {
+  if (event.isComposing || event.altKey || event.key === "Escape") return;
+  const modified = event.ctrlKey || event.metaKey;
+  const key = modified
+    ? event.key.toLowerCase() === "a"
+      ? "ctrl+a"
+      : undefined
+    : event.key.length === 1
+      ? undefined
+      : event.key.toLowerCase().replace(/^arrow/, "");
+  if (modified && !key) return;
+  if (
+    key &&
+    ![
+      "ctrl+a",
+      "enter",
+      "tab",
+      "backspace",
+      "left",
+      "right",
+      "up",
+      "down",
+    ].includes(key)
+  )
+    return;
+  event.preventDefault();
+  send(Message.Keyboard, key ? { key } : { text: event.key });
+});
+surface.addEventListener("paste", (event) => {
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text || text.length > 2048 || /[\r\n]/.test(text)) return;
+  event.preventDefault();
+  send(Message.Keyboard, { text });
 });

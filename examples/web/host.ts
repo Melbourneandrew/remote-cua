@@ -12,6 +12,8 @@ import {
   openDesktopSession,
   FrameSource,
   ActionKind,
+  Key,
+  hasControlCharacters,
   Delivery,
   valid,
   type Action,
@@ -21,14 +23,14 @@ import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 
 import { refineField } from "./grounding.js";
 import { Message } from "./shared.js";
-const port = Number(process.env.LIVE_PORT ?? 8744);
+const port = Number(process.env.LIVE_PORT ?? 8741);
 const host = "127.0.0.1:" + port;
 const cloud = process.argv.includes("--vercel");
 const lease = await createComputer({
   sandbox: cloud
     ? cloudDesktop()
     : process.argv.includes("--local")
-      ? newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-eval")
+      ? newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-web")
       : dockerDesktop(
           process.env.LIVE_CONTAINER,
           Number(process.env.LIVE_RELAY_PORT ?? 8743),
@@ -98,13 +100,20 @@ const server = createServer((req, res) => {
       return;
     }
   }
-  if (req.method !== "GET" || !["/", "/viewer.js", "/pcm.js"].includes(path)) {
+  if (
+    req.method !== "GET" ||
+    !["/", "/viewer.js", "/pcm.js", "/desktop.svg"].includes(path)
+  ) {
     res.writeHead(404).end();
     return;
   }
   res.writeHead(200, {
     "Content-Type":
-      req.url === "/" ? "text/html; charset=utf-8" : "text/javascript",
+      req.url === "/"
+        ? "text/html; charset=utf-8"
+        : path === "/desktop.svg"
+          ? "image/svg+xml"
+          : "text/javascript",
     "Cache-Control": "no-store",
     "Content-Security-Policy":
       "default-src 'self'; connect-src 'self' ws://" +
@@ -114,7 +123,13 @@ const server = createServer((req, res) => {
   res.end(
     req.url === "/viewer.js"
       ? bundle
-      : readFileSync(req.url === "/" ? "index.html" : "pcm.js"),
+      : readFileSync(
+          req.url === "/"
+            ? "index.html"
+            : path === "/desktop.svg"
+              ? "public/desktop.svg"
+              : "pcm.js",
+        ),
   );
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
@@ -350,6 +365,9 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     }
   }
 
+  const keyboardStop = new AbortController();
+  ws.once("close", () => keyboardStop.abort());
+  let keyboard = Promise.resolve();
   ws.on("message", (raw, binary) => {
     void (async () => {
       if (binary) {
@@ -359,6 +377,28 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       }
       if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
       const { type, data } = JSON.parse(raw.toString());
+      if (type === Message.Keyboard) {
+        const key = Object.values(Key).find((k) => k === data?.key);
+        const text: unknown = data?.text;
+        const action: Action | undefined = key
+          ? { kind: ActionKind.Key, key }
+          : typeof text === "string" &&
+              text.length > 0 &&
+              text.length <= 2048 &&
+              !hasControlCharacters(text)
+            ? { kind: ActionKind.Type, text }
+            : undefined;
+        if (!action) return;
+        const owner = epoch;
+        keyboard = keyboard
+          .then(async () => {
+            if (owner !== epoch || ws.readyState !== WebSocket.OPEN) return;
+            session.interrupt();
+            await desktop.dispatch(action, keyboardStop.signal, () => {});
+          })
+          .catch(reportError);
+        return;
+      }
       if (type === Message.Stop) return stop();
       if (type === Message.Interrupt) {
         epoch++;

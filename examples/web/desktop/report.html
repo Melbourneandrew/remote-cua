@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Revenue report</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235ed1a0' stroke-width='2' d='M1 13l5-6 3 3 6-8'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      font:
+        16px "Liberation Sans",
+        sans-serif;
+      background: #101112;
+      color: #f4f5f6;
+    }
+    body {
+      margin: 0 auto;
+      padding: 32px 4%;
+      max-width: 1300px;
+    }
+    header,
+    section,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #292b2d;
+    }
+    h1,
+    h2 {
+      margin: 0 auto 0 0;
+      letter-spacing: -0.03em;
+    }
+    h1 {
+      font-size: 29px;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    nav,
+    select,
+    input {
+      background: #1c1e20;
+      border: 1px solid #303235;
+      border-radius: 8px;
+      padding: 4px;
+      font: inherit;
+    }
+    select,
+    input,
+    button {
+      padding: 10px 16px;
+      color: inherit;
+    }
+    input {
+      width: 280px;
+    }
+    select {
+      margin-right: 10px;
+      min-width: 178px;
+    }
+    button {
+      border: none;
+      font: inherit;
+      background: transparent;
+      border-radius: 5px;
+      color: #aaa;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"],
+    button:hover {
+      background: #34373b;
+      color: white;
+    }
+    small,
+    th {
+      color: #aaa;
+      font-size: 15px;
+      font-weight: 400;
+    }
+    section {
+      margin: 24px 0;
+    }
+    aside {
+      width: 28%;
+      display: grid;
+      gap: 10px;
+    }
+    strong {
+      font-size: 38px;
+      letter-spacing: -0.04em;
+    }
+    b {
+      font-size: 22px;
+    }
+    aside small:last-of-type {
+      margin-top: 14px;
+    }
+    svg {
+      width: 72%;
+      height: 200px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      padding: 14px;
+      border-bottom: 1px solid #262729;
+    }
+    th {
+      background: #191b1d;
+    }
+    th:nth-child(n + 3),
+    td:nth-child(n + 3) {
+      text-align: right;
+    }
+    th button {
+      padding: 0;
+    }
+    td:last-child {
+      color: #6ed5a7;
+    }
+  </style>
+  <header>
+    <h1>Revenue</h1>
+    <select aria-label="Region">
+      <option>All regions</option>
+      <option>Europe</option>
+      <option>Americas</option>
+      <option>Asia Pacific</option>
+    </select>
+    <nav>
+      <button>Last week</button><button>Last month</button
+      ><button>Last quarter</button>
+    </nav>
+  </header>
+  <section>
+    <aside>
+      <small>Total revenue</small><strong></strong><small>Paying accounts</small
+      ><b></b>
+    </aside>
+    <svg
+      viewBox="0 0 800 200"
+      preserveAspectRatio="none"
+      aria-label="Revenue trend"
+    >
+      <defs>
+        <linearGradient id="area" x2="0" y2="1">
+          <stop stop-color="#61cda2" stop-opacity=".22" />
+          <stop offset="1" stop-color="#61cda2" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0 20h800M0 70h800M0 120h800M0 170h800" stroke="#292b2d" />
+      <polygon fill="url(#area)" />
+      <polyline stroke="#75d7b0" stroke-width="3" fill="none" />
+    </svg>
+  </section>
+  <header>
+    <h2>Accounts</h2>
+    <input
+      type="search"
+      placeholder="Search accounts"
+      aria-label="Search accounts"
+    />
+  </header>
+  <table>
+    <thead>
+      <tr>
+        <th>Account</th>
+        <th>Region</th>
+        <th><button id="sort">Revenue ↓</button></th>
+        <th>Change</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      regions = ["Europe", "Americas", "Asia Pacific"];
+    const names = [
+      "Fieldwork",
+      "Orchard",
+      "Finch",
+      "Atlas Works",
+      "Acme Studio",
+      "Helix Systems",
+      "Linear Labs",
+      "Foundry",
+      "Northstar",
+      "Harbor",
+      "Opal",
+      "Rivet",
+      "Meridian",
+      "Sundial",
+      "Cobalt",
+      "Cascade",
+      "Harbor Labs",
+      "Signal",
+      "Keystone",
+      "Oak & Pine",
+      "Ember",
+      "Delta",
+      "Zenith",
+      "Orbit",
+      "Summit",
+      "Sage",
+      "Branch",
+      "Horizon",
+      "Fjord",
+      "Beacon",
+    ];
+    const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, ""),
+      money = (n) => "$" + n.toLocaleString("en-US");
+    let period = 0,
+      desc = true;
+    function draw() {
+      document.querySelectorAll("nav button").forEach((el, i) => {
+        el.setAttribute("aria-pressed", period === i);
+        el.onclick = () => {
+          period = i;
+          draw();
+        };
+      });
+      const rows = names
+        .map((name, i) => ({
+          name,
+          region: regions[i % 3],
+          value:
+            (1400 + ((i * 1753 + period * 811) % 7400)) * [1, 4, 12][period],
+          change: ((i * 13 + period * 11) % 41) - 12,
+        }))
+        .filter(
+          (r) =>
+            (!$("select").selectedIndex || $("select").value === r.region) &&
+            clean(r.name).includes(clean($("input").value)),
+        )
+        .sort((a, b) => (desc ? b.value - a.value : a.value - b.value));
+      $("strong").textContent = money(
+        rows.reduce((sum, r) => sum + r.value, 0),
+      );
+      $("b").textContent = rows.length;
+      $("tbody").replaceChildren(
+        ...rows.map((r) => {
+          const tr = document.createElement("tr");
+          for (const text of [
+            r.name,
+            r.region,
+            money(r.value),
+            (r.change > 0 ? "+" : "") + r.change + "%",
+          ])
+            tr.insertCell().textContent = text;
+          if (r.change < 0) tr.lastChild.style.color = "#ed9a96";
+          return tr;
+        }),
+      );
+      const n = [7, 30, 90][period],
+        points = Array.from({ length: n }, (_, i) =>
+          [
+            (800 * i) / (n - 1),
+            rows.length
+              ? 127 -
+                (65 * i) / n +
+                22 * Math.sin(i * 1.43 + rows.length) +
+                16 * Math.cos(i * 2.7)
+              : 170,
+          ].join(","),
+        ).join(" ");
+      $("polyline").setAttribute("points", points);
+      $("polygon").setAttribute("points", "0,200 " + points + " 800,200");
+    }
+    $("input").oninput = draw;
+    $("select").onchange = draw;
+    $("#sort").onclick = () => {
+      desc = !desc;
+      $("#sort").textContent = desc ? "Revenue ↓" : "Revenue ↑";
+      draw();
+    };
+    draw();
+  </script>
+</html>

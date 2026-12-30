@@ -26,7 +26,7 @@ Text is limited to 160 UTF-16 code units without ASCII control characters. Point
 
 A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. If only two calls remain the controller skips the close-up. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
 
-The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/live/host.ts) uses [openDesktopSession](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/server/src/session.ts) from `@remote-cua/server`. Reserve `openPointSession` (formerly `openSession`) for coordinate benchmarks. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
+The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/web/host.ts) uses [openDesktopSession](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/server/src/session.ts) from `@remote-cua/server`. Reserve `openPointSession` (formerly `openSession`) for coordinate benchmarks. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
 
 ## Where the actions came from
 

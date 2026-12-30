@@ -5,8 +5,7 @@
   "scripts": {
     "test": "pnpm typecheck && node scripts/domains.mjs && pnpm test:unit",
     "dev": "pnpm --filter @remote-cua/web dev",
-    "live": "pnpm --filter @remote-cua/live dev",
-    "test:unit": "tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts examples/live/*.test.ts",
+    "test:unit": "tsx --test packages/*/test/*.test.ts packages/*/*/test/*.test.ts examples/web/*.test.ts",
     "format": "prettier --write 'packages/**/*.ts' 'examples/**/*.ts' 'evals/**/*.ts' 'scripts/**/*.mjs' 'docs/app/**/*.{ts,tsx,css}' 'experiments/**/*.ts' package.json tsconfig.json docs/tsconfig.json .oxlintrc.json",
     "format:check": "prettier --check 'packages/**/*.ts' 'examples/**/*.ts' 'evals/**/*.ts' 'scripts/**/*.mjs' 'docs/app/**/*.{ts,tsx,css}' 'experiments/**/*.ts' package.json tsconfig.json docs/tsconfig.json .oxlintrc.json",
     "lint": "oxlint --type-aware --deny-warnings packages examples evals scripts docs experiments && node scripts/domains.mjs",

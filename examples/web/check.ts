@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { Message } from "./shared.js";
 import assert from "node:assert/strict";
-const url = "http://127.0.0.1:" + (process.env.LIVE_PORT ?? 8744);
+const url = "http://127.0.0.1:" + (process.env.LIVE_PORT ?? 8741);
 const socket = new WebSocket(url.replace("http", "ws") + "/session", {
   origin: url,
 });

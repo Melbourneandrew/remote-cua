@@ -59,7 +59,7 @@ export async function sidebar() {
     }
     const row = document.createElement("div");
     const item = document.createElement("button");
-    item.textContent = id === 1 ? "Revenue report" : "Desktop " + id;
+    item.textContent = id === 1 ? "Desktop 1" : "Desktop " + id;
     if (id === current) item.setAttribute("aria-current", "page");
     item.onclick = () => {
       if (id !== current) select(id);

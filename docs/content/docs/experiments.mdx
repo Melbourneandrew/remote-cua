@@ -5,10 +5,10 @@ description: Reproduce the desktop tests and distinguish model latency from time
 
 ## End-to-end check
 
-Start a fresh [live desktop](/) and leave the browser disconnected. Run the following in another terminal.
+Start the instrumented report with `LIVE_FIXTURE=report pnpm dev` and leave the browser disconnected. Run the following in another terminal.
 
 ```bash
-cd examples/live
+cd examples/web
 pnpm exec tsx check.ts
 ```
 
