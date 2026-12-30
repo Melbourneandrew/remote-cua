@@ -110,17 +110,17 @@ export interface Predictor {
     signal: AbortSignal,
   ): Promise<Point | null>;
 }
+export interface SpeechStream {
+  send(audio: Audio): void;
+  commands: AsyncIterable<{ text: string; frameId: number }>;
+  close(): Promise<void>;
+}
 export interface Transcriber {
   open(
     signal: AbortSignal,
     currentFrameId: () => number | undefined,
     onPartial?: (text: string) => void,
-  ): Promise<{
-    send(audio: Audio): void;
-    // Only finalized utterances may propose an action.
-    commands: AsyncIterable<{ text: string; frameId: number }>;
-    close(): Promise<void>;
-  }>;
+  ): Promise<SpeechStream>;
 }
 
 export enum SessionBackend {
@@ -147,7 +147,7 @@ function validPoint(p: Point) {
 
 // One producer per control epoch. The host still validates intent, epoch and
 // desktop revision immediately before dispatch. A proposal never executes input.
-export async function openSession(
+export async function openPointSession(
   strategy: Strategy,
   parent: AbortSignal,
 ): Promise<SilentSession> {
@@ -232,6 +232,8 @@ export async function openSession(
   }
   return { send, proposals: proposals(), close };
 }
+/** @deprecated For coordinate experiments use openPointSession. For live control use openDesktopSession from @remote-cua/server. */
+export const openSession = openPointSession;
 export * from "./provider.js";
 
 // Model output stays untrusted until the controller validates the proposal.

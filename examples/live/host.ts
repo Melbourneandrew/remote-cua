@@ -7,7 +7,7 @@ import { buildSync } from "esbuild";
 import sharp from "sharp";
 import { openDesktop } from "./transport.js";
 import {
-  controller,
+  openDesktopSession,
   FrameSource,
   ActionKind,
   Delivery,
@@ -16,7 +16,6 @@ import {
 } from "@remote-cua/server";
 import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
-import { InputKind, type Transcriber } from "remote-cua";
 
 import { refineField } from "./grounding.js";
 import { Message } from "./shared.js";
@@ -120,25 +119,38 @@ async function start(ws: WebSocket) {
     sequence = 0,
     offered = false,
     rtcSession: string | undefined;
-  let speech: Awaited<ReturnType<Transcriber["open"]>> | undefined;
+
   let mic: AbortController | undefined;
   let micTimeout: ReturnType<typeof setTimeout> | undefined;
-  let latest: Buffer | undefined;
   const frames = new FrameSource(async () => {
     const png = await desktop.screenshot();
-    const jpeg = await sharp(png).jpeg({ quality: 88 }).toBuffer();
-    latest = jpeg;
-    return jpeg;
+    return sharp(png).jpeg({ quality: 88 }).toBuffer();
   });
 
   let manual = false;
-  const control = controller(
+  const session = openDesktopSession({
     frames,
-    (action, signal) =>
+    speech: gateway?.speech,
+    onPartial(text) {
+      send(Message.Heard, text);
+      status("Listening…");
+    },
+    onReady: () => status("Listening"),
+    onCommand(text) {
+      send(Message.Heard, text);
+      status("Working…");
+    },
+    onError: reportError,
+    onStop() {
+      stop();
+      send(Message.Reset, epoch);
+    },
+    onDelivery: (result, previous) => report(result, previous, true),
+    dispatch: (action, signal) =>
       desktop.dispatch(action, signal, (p) => {
         if (!manual) send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
-    vision && {
+    model: vision && {
       refineField: (command, screen, at, signal) =>
         refineField(
           "vision" in vision ? vision.vision : vision,
@@ -160,18 +172,17 @@ async function start(ws: WebSocket) {
         });
       },
     },
-  );
+  });
   function mute() {
     clearTimeout(micTimeout);
     mic?.abort();
     mic = undefined;
-    void speech?.close().catch(() => {});
-    speech = undefined;
+
     send(Message.MicOff);
   }
   function stop() {
     epoch++;
-    control.stop();
+    session.stop();
     mute();
     status("Stopped");
   }
@@ -190,6 +201,7 @@ async function start(ws: WebSocket) {
   ws.on("close", () => {
     running = false;
     stop();
+    void session.close().catch(() => {});
     desktop.close();
     endRtc();
   });
@@ -203,41 +215,28 @@ async function start(ws: WebSocket) {
     voice: !!gateway,
     vision: !!vision,
   });
-  async function tick() {
-    if (!running) return;
-    try {
-      if (video || mic) await frames.read();
-      if (
-        video &&
-        latest &&
-        ws.readyState === WebSocket.OPEN &&
-        ws.bufferedAmount < 128000
-      )
-        ws.send(latest);
-    } catch {
-      ws.close(1011);
-      return;
-    }
-    if (running) setTimeout(tick, video ? 110 : 250);
-  }
-  void tick();
+  void session
+    .streamFrames(
+      () => (video ? 110 : mic ? 250 : undefined),
+      (jpeg) => {
+        if (
+          video &&
+          ws.readyState === WebSocket.OPEN &&
+          ws.bufferedAmount < 128000
+        )
+          ws.send(jpeg);
+      },
+    )
+    .catch(() => ws.close(1011));
 
-  async function run(command: string | Action, revision?: number) {
+  async function report(
+    outcome: Delivery,
+    previous?: number,
+    automated = false,
+  ) {
     const owner = epoch;
-    const previous = frames.revision;
-
-    const started = performance.now();
-    const outcome = await control.run(command, revision);
-    if (typeof command === "string")
-      console.log(
-        "Desktop request",
-        Delivery[outcome],
-        "frame",
-        previous,
-        "ms",
-        Math.round(performance.now() - started),
-      );
-    if (owner !== epoch) return;
+    if (automated)
+      console.log("Desktop request", Delivery[outcome], "frame", previous);
     const messages: Record<Delivery, string> = {
       [Delivery.Applied]: "Input sent",
       [Delivery.Changed]: "The screen changed. Please try again.",
@@ -245,10 +244,9 @@ async function start(ws: WebSocket) {
         "Stopped at the step or repetition limit. Check the screen.",
       [Delivery.FocusUnconfirmed]:
         "Couldn’t confirm the field had focus. No text entered.",
-      [Delivery.Rejected]:
-        typeof command === "string"
-          ? "No valid action returned. Check the screen."
-          : "Invalid pointer position.",
+      [Delivery.Rejected]: automated
+        ? "No valid action returned. Check the screen."
+        : "Invalid pointer position.",
       [Delivery.Stopped]: "Stopped",
       [Delivery.Busy]:
         "Still working on the previous command. Try again in a moment.",
@@ -257,7 +255,7 @@ async function start(ws: WebSocket) {
       [Delivery.NoTarget]:
         "The model couldn’t identify a next action on this screen.",
     };
-    if (typeof command === "string" && outcome === Delivery.Applied && vision) {
+    if (automated && outcome === Delivery.Applied && vision) {
       for (let attempt = 0; attempt < 4; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 85));
         if (owner !== epoch) return;
@@ -299,34 +297,7 @@ async function start(ws: WebSocket) {
       );
     }, 600000);
     try {
-      const stream = await gateway.speech.open(
-        now.signal,
-        () => frames.revision,
-        (text) => {
-          if (mic !== now) return;
-          send(Message.Heard, text);
-          status("Listening…");
-        },
-      );
-      if (now.signal.aborted) {
-        await stream.close();
-        return;
-      }
-      speech = stream;
-      status("Listening");
-      for await (const result of stream.commands) {
-        if (now.signal.aborted) break;
-        if (/^stop[.!]?$/i.test(result.text.trim())) {
-          stop();
-          send(Message.Reset, epoch);
-          break;
-        }
-        send(Message.Heard, result.text);
-        status("Working…");
-        void run(result.text, result.frameId).catch((error) => {
-          if (mic === now) reportError(error);
-        });
-      }
+      await session.listen();
     } catch (error) {
       if (!now.signal.aborted) throw error;
     } finally {
@@ -338,18 +309,14 @@ async function start(ws: WebSocket) {
     void (async () => {
       if (binary) {
         if (Buffer.isBuffer(raw) && raw.length <= 6400 && raw.length % 2 === 0)
-          speech?.send({
-            kind: InputKind.Audio,
-            at: performance.now(),
-            pcm16mono16k: raw,
-          });
+          session.audio(raw);
         return;
       }
       const { type, data } = JSON.parse(raw.toString());
       if (type === Message.Stop) return stop();
       if (type === Message.Interrupt) {
         epoch++;
-        control.stop();
+        session.interrupt();
         return;
       }
       if (type === Message.Fallback) {
@@ -413,7 +380,9 @@ async function start(ws: WebSocket) {
         send(Message.Heard, "");
         manual = true;
         try {
-          await run(a);
+          const owner = epoch;
+          const result = await session.manual(a);
+          if (owner === epoch) await report(result);
         } finally {
           manual = false;
         }
@@ -422,11 +391,7 @@ async function start(ws: WebSocket) {
       if (type === Message.Command && typeof data === "string") {
         if (data.length > 200)
           return status("Command too long. Use up to 200 characters.");
-        if (/^stop$/i.test(data.trim())) return stop();
-        send(Message.Heard, data);
-
-        status("Working…");
-        return run(data, frames.revision);
+        return session.command(data);
       }
     })().catch(reportError);
   });

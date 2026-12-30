@@ -25,7 +25,29 @@ Text is limited to 160 UTF-16 code units without ASCII control characters. Point
 
 A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. If only two calls remain the controller skips the close-up. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
 
-This describes the live server controller. The core `openSession()` proposal stream still exposes clicks only. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
+The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/live/host.ts) uses [openDesktopSession](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/server/src/session.ts) from `@remote-cua/server`. Reserve `openPointSession` (formerly `openSession`) for coordinate benchmarks. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
+
+## Where the actions came from
+
+[LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) supports coordinate clicks, typing into a named field, keys and scrolling. [Freefall’s live tools](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L115-L165) group commands under `act` and resolve targets with descriptions or references. The eleven JSON choices here are specific to remote-cua. We split scrolling by direction and added field replacement with optional submission and a visual focus check.
+
+## Stream inputs to the SDK
+
+The browser streams microphone PCM to the host. Independently, the SDK samples screen-relay on the guest and keeps the latest JPEG. The viewer can use WebRTC when available. The controller samples directly even when the viewer uses WebRTC. This avoids decoding a second video stream or capturing the local cursor overlay.
+
+```ts
+import { FrameSource, openDesktopSession } from "@remote-cua/server"
+
+const frames = new FrameSource(captureGuestJpeg)
+await frames.read()
+const session = openDesktopSession({ frames, speech, model, dispatch, onError })
+void session.streamFrames(() => 110, sendViewerJpeg).catch(onError)
+void session.listen().catch(onError)
+```
+
+Supply a trusted dispatch function, a speech adapter and a planner. Forward each authorized 16 kHz mono PCM16 packet with `session.audio(packet)`. Use `session.command(text)` for typed goals. Both routes use the same model and validation. Partial speech updates the UI. Only finalized speech triggers inference. Call `session.interrupt()` for manual input, `session.stop()` to also stop listening and `await session.close()` on disconnect.
+
+A native audio/video provider would consume timestamped inputs directly. The core Duplex experiment supports that transport shape. The live SDK currently uses transcription and screenshots.
 
 ## Point and click
 

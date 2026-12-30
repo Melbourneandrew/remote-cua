@@ -9,18 +9,18 @@ Both the standalone web example and Factory can use the same server controller. 
 Use the optional [Gateway adapter](../packages/models/vercel-gateway/src/index.ts) from trusted server code. It streams 16 kHz mono PCM to Grok STT. Only final segments with a known frame can initiate a prediction. Inkling 2 Small receives the command and a JPEG. It can propose a normalized click or abstain. This is an experimental command path. See [Vercel precedents](vercel-precedents.md) for transport and billing constraints.
 
 ```ts
-import { openSession } from "remote-cua"
+import { openPointSession } from "remote-cua"
 import { gatewaySession } from "@remote-cua/vercel-gateway"
 
-const session = await openSession(gatewaySession({ apiKey }), signal)
+const session = await openPointSession(gatewaySession({ apiKey }), signal)
 ```
 
-The default is `SessionBackend.Transcribed`. Any pair of speech and vision adapters can use `openSession({ speech, vision }, signal)`. For a provider-specific comparison pass `visionRoute: VisionRoute.CerebrasQwen` to gatewaySession. This restricts Qwen to Cerebras. No direct provider key is required. The [direct adapter](../packages/models/cerebras/src/index.ts) remains independent.
+The default is `SessionBackend.Transcribed`. Any pair of speech and vision adapters can use `openPointSession({ speech, vision }, signal)`. For a provider-specific comparison pass `visionRoute: VisionRoute.CerebrasQwen` to gatewaySession. This restricts Qwen to Cerebras. No direct provider key is required. The [direct adapter](../packages/models/cerebras/src/index.ts) remains independent.
 
 ## Native interaction path
 
 ```ts
-const session = await openSession({
+const session = await openPointSession({
   backend: SessionBackend.Continuous,
   model: interactionProvider,
 }, signal)

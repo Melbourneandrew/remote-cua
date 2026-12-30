@@ -1,7 +1,12 @@
 import { fieldCrop } from "./grounding.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controller, Delivery, FrameSource, Key } from "@remote-cua/server";
+import {
+  openDesktopSession,
+  Delivery,
+  FrameSource,
+  Key,
+} from "@remote-cua/server";
 import type { InputEvent } from "screen-relay/protocol";
 import { deliver } from "./input.js";
 
@@ -15,18 +20,20 @@ async function execute(action: string, text = "", focus = true) {
     },
     close() {},
   };
-  const host = controller(
-    new FrameSource(async () => Uint8Array.of(events.length)),
-    (a, signal) => deliver(session, a, signal, () => {}),
-    {
+  const host = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(events.length)),
+    onError: assert.fail,
+    dispatch: (a, signal) => deliver(session, a, signal, () => {}),
+    model: {
       async propose({ schema }) {
         if ("focused" in (schema.properties as object))
           return { focused: focus };
         return { ...base, action, text };
       },
     },
-  );
-  const outcome = await host.run("Natural request");
+  });
+  const outcome = await host.command("Natural request");
+  await host.close();
   return { outcome, events };
 }
 test("structured gestures produce the expected screen-relay wire events", async () => {

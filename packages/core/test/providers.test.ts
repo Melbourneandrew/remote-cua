@@ -5,7 +5,7 @@ import {
   InputKind,
   Outcome,
   OutputKind,
-  openSession,
+  openPointSession,
   type Input,
   type Output,
   type Screen,
@@ -34,7 +34,7 @@ test("native model can propose after a frame alone, discards speech and receives
     callId: "id",
     frameId: 1,
   };
-  const session = await openSession(
+  const session = await openPointSession(
     {
       backend: SessionBackend.Continuous,
       model: {
@@ -96,7 +96,7 @@ function pipeline(vision: Predictor, signal = new AbortController().signal) {
       };
     },
   };
-  return openSession({ speech, vision }, signal);
+  return openPointSession({ speech, vision }, signal);
 }
 test("only finalized input tied to the latest frame reaches the predictor", async () => {
   const session = await pipeline({

@@ -140,20 +140,20 @@ export enum Delivery {
   Limit,
   FocusUnconfirmed,
 }
+export interface DesktopPlanner {
+  propose: DesktopModel;
+  refineField?: (
+    command: string,
+    screen: Screen,
+    at: Point,
+    signal: AbortSignal,
+  ) => Promise<Point | null>;
+}
+export type Dispatch = (action: Action, signal: AbortSignal) => Promise<void>;
 export function controller(
   frames: FrameSource,
-  dispatch: (action: Action, signal: AbortSignal) => Promise<void>,
-  backend?:
-    | Predictor
-    | {
-        propose: DesktopModel;
-        refineField?: (
-          command: string,
-          screen: Screen,
-          at: Point,
-          signal: AbortSignal,
-        ) => Promise<Point | null>;
-      },
+  dispatch: Dispatch,
+  backend?: Predictor | DesktopPlanner,
 ) {
   const model = backend && "propose" in backend ? backend.propose : undefined;
   const refineField =
