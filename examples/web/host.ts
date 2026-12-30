@@ -48,14 +48,6 @@ if (cloud) setTimeout(() => void shutdown(), 570000).unref();
 const gatewayKey =
   process.env.AI_GATEWAY_API_KEY ?? process.env.REMOTE_CUA_FREE_GATEWAY_KEY;
 const gateway = gatewayKey ? gatewaySession({ apiKey: gatewayKey }) : undefined;
-const vision = process.env.CEREBRAS_API_KEY
-  ? cerebras({
-      apiKey: process.env.CEREBRAS_API_KEY,
-
-      reasoningEffort: ReasoningEffort.Minimal,
-      maxCompletionTokens: 512,
-    })
-  : gateway;
 const [viewerBundle] = buildSync({
   entryPoints: ["viewer.ts"],
   bundle: true,
@@ -170,6 +162,16 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       ws.send(JSON.stringify({ type, data }));
   };
   const status = (s: string) => send(Message.Status, s);
+  const vision = process.env.CEREBRAS_API_KEY
+    ? cerebras({
+        apiKey: process.env.CEREBRAS_API_KEY,
+
+        retryRateLimit: true,
+        onRetry: (ms) => send(Message.Retry, Math.ceil(ms / 1000)),
+        reasoningEffort: ReasoningEffort.Minimal,
+        maxCompletionTokens: 512,
+      })
+    : gateway;
   let epoch = 0,
     sequence = 0;
   let native: ReturnType<typeof watchDesktop> | undefined;
@@ -202,6 +204,10 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
 
   let running = false;
   const session = openDesktopSession({
+    policy: {
+      instructions:
+        "Explore relevant listings and open forms when useful. Leave submissions and personal decisions to the user. Do not send messages, make payments, change accounts, destroy data or use a shell.",
+    },
     frames,
     speech: gateway?.speech,
     onRunningChange(value) {
@@ -308,6 +314,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     if (automated)
       console.log("Desktop request", Delivery[outcome], "frame", previous);
     const messages: Record<Delivery, string> = {
+      [Delivery.Denied]: "This action is disabled by the application.",
       [Delivery.Completed]: "Done",
       [Delivery.Applied]: "Input sent",
       [Delivery.StepLimit]: "Stopped at the configured step limit.",
@@ -349,7 +356,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
         : undefined;
     status(
       code === "429"
-        ? "Vision rate limit reached. Try again in a minute."
+        ? "Cerebras rate limit reached. Try later or check your account limits."
         : code
           ? "Vision provider returned HTTP " + code + ". Try again."
           : "Action failed. Check the connection or provider.",

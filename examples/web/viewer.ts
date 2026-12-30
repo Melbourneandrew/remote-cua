@@ -36,11 +36,26 @@ function send(type: Message, data?: unknown) {
   if (socket.readyState === WebSocket.OPEN)
     socket.send(JSON.stringify({ type, data }));
 }
+const progress = document.getElementById("progress")!;
+let countdown: ReturnType<typeof setInterval> | undefined;
+function showRetry(seconds: number) {
+  clearInterval(countdown);
+  const until = Date.now() + seconds * 1000;
+  function tick() {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    progress.textContent = left > 0 ? "Retrying in " + left + "s" : "";
+    if (left <= 0) clearInterval(countdown);
+  }
+  countdown = setInterval(tick, 1000);
+  tick();
+}
 let running = false;
 function setRunning(value: boolean) {
   running = value;
   form.setAttribute("aria-busy", String(value));
-  document.getElementById("progress")!.hidden = !value;
+  clearInterval(countdown);
+  progress.textContent = "";
+  progress.hidden = !value;
   output.hidden = value;
 }
 function mute() {
@@ -151,6 +166,9 @@ socket.onmessage = ({ data: raw }) => {
       break;
     case Message.Heard:
       heard.textContent = data ? "“" + data + "”" : "";
+      break;
+    case Message.Retry:
+      if (running) showRetry(data);
       break;
     case Message.Running:
       setRunning(data === true);

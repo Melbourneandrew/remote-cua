@@ -362,3 +362,30 @@ test("reject invalid step limits at session creation", () => {
     );
   }
 });
+
+test("planner policies stay local to the application, with or without a step cap", async () => {
+  const instructions = "Browse archived reports only.";
+  for (const options of [
+    {},
+    { policy: { instructions } },
+    { policy: { instructions }, maxSteps: 1 },
+  ]) {
+    const session = openDesktopSession({
+      ...options,
+      frames: new FrameSource(async () => Uint8Array.of(1)),
+      dispatch: async () => {},
+      onError: assert.fail,
+      model: {
+        async propose({ system, schema }) {
+          assert.equal(system.includes(instructions), !!options.policy);
+          assert.doesNotMatch(system, /job application|demo desktop|listings/i);
+          assert.match(system, /scroll_down: Scroll down/);
+          assert.match(JSON.stringify(schema), /Horizontal coordinate/);
+          return { ...scroll, more: false };
+        },
+      },
+    });
+    assert.equal(await session.command("Scroll"), Delivery.Applied);
+    await session.close();
+  }
+});

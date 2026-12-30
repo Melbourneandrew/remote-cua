@@ -75,3 +75,70 @@ test("rejects non-text provider content before decoding a proposal", async () =>
     /Missing Cerebras message content/,
   );
 });
+
+test("retry once on HTTP 429 and respect Retry-After", async () => {
+  let calls = 0;
+  const delays: number[] = [];
+  const model = cerebras({
+    apiKey: "mock",
+    retryRateLimit: true,
+    onRetry: (ms) => delays.push(ms),
+    request: async () =>
+      ++calls === 1
+        ? new Response(null, { status: 429, headers: { "Retry-After": "0" } })
+        : Response.json({
+            choices: [
+              { message: { content: '{"decision":"click","x":500,"y":250}' } },
+            ],
+          }),
+  });
+  assert.deepEqual(await model.predict("Click", frame, signal), {
+    x: 0.5,
+    y: 0.25,
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(delays, [0]);
+});
+
+test("interrupting a throttled session cancels the pending inference retry", async () => {
+  let calls = 0;
+  const job = new AbortController();
+  const model = cerebras({
+    apiKey: "mock",
+    retryRateLimit: true,
+    onRetry: (ms) => {
+      assert.equal(ms, 60000);
+      queueMicrotask(() => job.abort());
+    },
+    request: async () => {
+      calls++;
+      return new Response(null, { status: 429 });
+    },
+  });
+  await assert.rejects(model.predict("Click", frame, job.signal), {
+    name: "AbortError",
+  });
+  assert.equal(calls, 1);
+});
+
+test("never loop on throttling or retry before a long reset", async () => {
+  for (const seconds of [0, 120]) {
+    let calls = 0;
+    const model = cerebras({
+      apiKey: "mock",
+      retryRateLimit: true,
+      request: async () => {
+        calls++;
+        return new Response(null, {
+          status: 429,
+          headers: { "Retry-After": String(seconds) },
+        });
+      },
+    });
+    await assert.rejects(
+      model.predict("Click", frame, signal),
+      /Cerebras HTTP 429/,
+    );
+    assert.equal(calls, seconds ? 1 : 2);
+  }
+});

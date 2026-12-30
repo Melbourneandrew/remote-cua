@@ -7,6 +7,26 @@ description: The model sees the full request and the screen. The controller vali
 
 Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot after each gesture that requests another step. By default, the model sets `more: false` on its final gesture. There is no step or repetition cap unless you configure one. A looping model can keep incurring charges until interrupted. “Input sent” means the relay received the events. Check the result on screen.
 
+## Application policy
+
+The SDK supplies the desktop planner and gesture definitions. Set session policy in trusted server code. For example, a report viewer can allow only scrolling.
+
+```ts
+import { ActionKind, openDesktopSession } from "@remote-cua/server"
+
+const session = openDesktopSession({
+  frames, model, dispatch, onError,
+  policy: {
+    instructions: "Only scroll through this report.",
+    allow: actions => actions.every(action => action.kind === ActionKind.Scroll),
+  },
+})
+```
+
+`instructions` guides the model. The optional synchronous `allow` callback checks each complete input sequence before dispatch. Returning false yields `Delivery.Denied` without sending any part of that gesture. Earlier gestures remain in effect. Manual input uses a separate path.
+
+Without a policy, the planner uses general desktop instructions and all validated gestures are available. The web demo supplies its own instructions. A click alone cannot tell you whether it will submit a form. Enforce consequential permissions in the application that performs the operation.
+
 ## Optional step limit
 
 Pass `maxSteps` to `openDesktopSession` to limit each typed or spoken command independently. Omit it for unlimited steps, as the web example does.
@@ -23,6 +43,8 @@ The spinner follows the SDK’s `onRunningChange` callback from command acceptan
 
 Clicking, scrolling or typing directly in the desktop interrupts automation while keeping the microphone open. Manual gestures go to the relay in order. Escape cancels pending input and stops listening.
 
+The web demo enables `retryRateLimit: true` on the Cerebras adapter. A throttled inference retries once after the HTTP Retry-After delay, or after 60 seconds when the header is missing. Longer delays return an error immediately. The spinner shows the wait. Interrupting cancels the retry. The adapter defaults to no retry.
+
 ## Model tools
 
 The live controller requests one structured response with each screenshot. These are the action names the model can return.
@@ -36,6 +58,7 @@ The live controller requests one structured response with each screenshot. These
 | `press` | Send one supported key or Ctrl+A |
 | `fill`, `fill_and_enter` | Click a field, check focus, select all, replace text and optionally press Enter |
 | `clear` | Click an editable field, verify focus, then select all and press Backspace without submitting |
+| `done` | Report that the model sees the requested result, without further input |
 | `abstain` | Stop without another input |
 
 Text must exclude ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. The model can continue after Enter, a search or clearing a field. There is no general shell, browser DOM or file tool.

@@ -451,3 +451,22 @@ test("a failed field refinement is distinct from a planner abstention", async ()
   });
   assert.equal(await host.run("Find Acme"), Delivery.FieldNotFound);
 });
+
+test("host permissions cover a whole edit before even the focus click", async () => {
+  const host = controller(
+    source(),
+    async () => assert.fail(),
+    {
+      propose: async () => fill,
+    },
+    {
+      policy: {
+        allow: (actions) =>
+          !actions.some(
+            (a) => a.kind === ActionKind.Key && a.key === Key.Enter,
+          ),
+      },
+    },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Denied);
+});

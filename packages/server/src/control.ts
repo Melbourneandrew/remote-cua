@@ -146,6 +146,7 @@ export enum Delivery {
   FocusUnconfirmed,
   StepLimit,
   FieldNotFound,
+  Denied,
   Completed,
 }
 export interface DesktopPlanner {
@@ -158,14 +159,14 @@ export interface DesktopPlanner {
   ) => Promise<Point | null>;
 }
 export type Dispatch = (action: Action, signal: AbortSignal) => Promise<void>;
-export type { ExecutionOptions } from "./execution.js";
+export type { ExecutionOptions, ApplicationPolicy } from "./execution.js";
 export function controller(
   frames: FrameSource,
   dispatch: Dispatch,
   backend?: Predictor | DesktopPlanner,
   execution: ExecutionOptions = {},
 ) {
-  const { maxSteps } = validateExecution(execution);
+  const { maxSteps, policy } = validateExecution(execution);
   const model = backend && "propose" in backend ? backend.propose : undefined;
   const refineField =
     backend && "refineField" in backend ? backend.refineField : undefined;
@@ -200,6 +201,7 @@ export function controller(
               screen,
               job.signal,
               history,
+              policy?.instructions,
             );
             if (!proposal) return Delivery.Rejected;
             const first = proposal.actions[0];
@@ -227,6 +229,8 @@ export function controller(
               continue;
             }
             if (proposal.done) return Delivery.Completed;
+            if (policy?.allow && policy.allow(proposal.actions) !== true)
+              return Delivery.Denied;
             for (const action of proposal.actions) {
               job.signal.throwIfAborted();
               await dispatch(action, job.signal);
@@ -287,6 +291,8 @@ export function controller(
         if ((await frames.fresh()).frameId !== current.frameId)
           return Delivery.Changed;
         job.signal.throwIfAborted();
+        if (policy?.allow && policy.allow([action]) !== true)
+          return Delivery.Denied;
         await dispatch(action, job.signal);
         return Delivery.Applied;
       } catch (e) {

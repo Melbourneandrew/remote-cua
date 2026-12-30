@@ -54,6 +54,30 @@ function decode(value: unknown): Point | null {
   return { x: parsed.x / 1000, y: parsed.y / 1000 };
 }
 
+function retryDelay(response: Response) {
+  const hint = response.headers.get("retry-after")?.trim();
+  if (!hint) return 60000;
+  const ms = /^\d+(?:\.\d+)?$/.test(hint)
+    ? Number(hint) * 1000
+    : Date.parse(hint) - Date.now();
+  return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms)) : 60000;
+}
+
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
 // Server only. No browser, guest or provider receives relay credentials.
 export function cerebras({
   apiKey,
@@ -62,6 +86,8 @@ export function cerebras({
   system,
   reasoningEffort,
   maxCompletionTokens,
+  retryRateLimit = false,
+  onRetry,
 }: {
   apiKey: string;
   model?: Model;
@@ -69,6 +95,9 @@ export function cerebras({
   system?: string;
   reasoningEffort?: ReasoningEffort;
   maxCompletionTokens?: number;
+  /** Retry a throttled inference once if the wait is at most one minute. */
+  retryRateLimit?: boolean;
+  onRetry?: (delayMs: number) => void;
 }): Predictor & { propose: DesktopModel } {
   if (!apiKey.trim()) throw Error("Missing Cerebras API key");
   const propose: DesktopModel = async ({
@@ -80,45 +109,61 @@ export function cerebras({
   }) => {
     signal.throwIfAborted();
     if (!command.trim()) return null;
-    const res = await request("https://api.cerebras.ai/v1/chat/completions", {
-      method: "POST",
-      signal,
-      redirect: "error",
-      headers: {
-        Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        reasoning_effort: reasoningEffort,
-        max_completion_tokens: maxCompletionTokens,
-        messages: [
-          {
-            role: Role.System,
-            content: system,
-          },
-          {
-            role: Role.User,
-            content: [
-              { type: Part.Text, text: command },
-              {
-                type: Part.Image,
-                image_url: {
-                  url:
-                    "data:image/jpeg;base64," +
-                    Buffer.from(screen.jpeg).toString("base64"),
-                },
-              },
-            ],
-          },
-        ],
-        response_format: {
-          type: Format.Schema,
-          json_schema: { name: "desktop_action", strict: true, schema },
+    const send = () =>
+      request("https://api.cerebras.ai/v1/chat/completions", {
+        method: "POST",
+        signal,
+        redirect: "error",
+        headers: {
+          Authorization: "Bearer " + apiKey,
+          "Content-Type": "application/json",
         },
-      }),
-    });
-    if (!res.ok) throw Error("Cerebras HTTP " + res.status);
+        body: JSON.stringify({
+          model,
+          reasoning_effort: reasoningEffort,
+          max_completion_tokens: maxCompletionTokens,
+          messages: [
+            {
+              role: Role.System,
+              content: system,
+            },
+            {
+              role: Role.User,
+              content: [
+                { type: Part.Text, text: command },
+                {
+                  type: Part.Image,
+                  image_url: {
+                    url:
+                      "data:image/jpeg;base64," +
+                      Buffer.from(screen.jpeg).toString("base64"),
+                  },
+                },
+              ],
+            },
+          ],
+          response_format: {
+            type: Format.Schema,
+            json_schema: { name: "desktop_action", strict: true, schema },
+          },
+        }),
+      });
+    let res = await send();
+    if (retryRateLimit && res.status === 429) {
+      const ms = retryDelay(res);
+      if (ms <= 60000) {
+        await res.body?.cancel();
+        signal.throwIfAborted();
+        onRetry?.(ms);
+        await wait(ms, signal);
+        signal.throwIfAborted();
+        res = await send();
+      }
+    }
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw Error("Cerebras HTTP " + res.status);
+    }
     const data: unknown = await res.json();
     signal.throwIfAborted();
     const choice: unknown =
