@@ -19,6 +19,7 @@ The live controller requests one structured response with each screenshot. These
 | `type` | Type into the currently focused control |
 | `press` | Send one supported key or Ctrl+A |
 | `fill`, `fill_and_enter` | Click a field, check focus, select all, replace text and optionally press Enter |
+| `clear` | Click an editable field, verify focus, then select all and press Backspace without submitting |
 | `abstain` | Stop without another input |
 
 Text is limited to 160 UTF-16 code units without ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. Enter ends the sequence. There is no general shell, browser DOM or file tool.

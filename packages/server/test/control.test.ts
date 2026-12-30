@@ -139,6 +139,7 @@ test("voice phrasing resolves to the same action and reports distinct failures",
 
 enum Tool {
   Fill = "fill",
+  Clear = "clear",
   Submit = "fill_and_enter",
   Click = "click",
   Press = "press",
@@ -180,6 +181,8 @@ test("full unmodified request and pixels go to the model before action validatio
 });
 test("untrusted model actions are checked before any input", async () => {
   for (const invalid of [
+    { ...fill, action: Tool.Clear },
+    { ...fill, action: Tool.Fill, text: "" },
     { ...fill, x: 1001 },
     { ...fill, action: Tool.Shell },
     { ...fill, action: Tool.Press, text: "ctrl+q" },
@@ -332,4 +335,39 @@ test("the four-call budget includes zoom and focus confirmation", async () => {
   );
   assert.equal(await host.run("Find Acme"), Delivery.Limit);
   assert.equal(calls, 4);
+});
+
+test("clear checks focus and removes only the field contents without submitting", async () => {
+  const request = "delete the content in the input";
+  for (const focused of [true, false]) {
+    const sent: Action[] = [];
+    const host = controller(
+      new FrameSource(async () => Uint8Array.of(sent.length + 1)),
+      async (a) => {
+        sent.push(a);
+      },
+      {
+        async propose({ command }) {
+          assert.equal(command, request);
+          if (sent.length) return { focused };
+          return { ...fill, action: Tool.Clear, text: "", more: true };
+        },
+      },
+    );
+    assert.equal(
+      await host.run(request),
+      focused ? Delivery.Applied : Delivery.FocusUnconfirmed,
+    );
+    const click = { kind: ActionKind.Click, at: { x: 0.83, y: 0.59 } };
+    assert.deepEqual(
+      sent,
+      focused
+        ? [
+            click,
+            { kind: ActionKind.Key, key: Key.SelectAll },
+            { kind: ActionKind.Key, key: Key.Backspace },
+          ]
+        : [click],
+    );
+  }
 });

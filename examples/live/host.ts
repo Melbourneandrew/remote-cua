@@ -250,7 +250,7 @@ async function start(ws: WebSocket) {
       [Delivery.FocusUnconfirmed]:
         "Couldn’t confirm the field had focus. No text entered.",
       [Delivery.Rejected]: automated
-        ? "No valid action returned. Check the screen."
+        ? "The model proposed an invalid action. I skipped that step."
         : "Invalid pointer position.",
       [Delivery.Stopped]: "Stopped",
       [Delivery.Busy]:
