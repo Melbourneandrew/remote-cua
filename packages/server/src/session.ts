@@ -1,3 +1,4 @@
+import { validateExecution } from "./execution.js";
 import { InputKind, type SpeechStream, type Transcriber } from "remote-cua";
 import {
   controller,
@@ -7,9 +8,10 @@ import {
   type Action,
   type DesktopPlanner,
   type Dispatch,
+  type ExecutionOptions,
 } from "./control.js";
 
-export interface DesktopSessionOptions {
+export interface DesktopSessionOptions extends ExecutionOptions {
   frames: FrameSource;
   dispatch: Dispatch;
   model?: DesktopPlanner | undefined;
@@ -45,6 +47,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     tail = pending.catch(() => {});
     return pending;
   }
+  const execution = validateExecution(options);
   let active: AbortController | undefined;
   let closed = false;
   let listening: AbortController | undefined;
@@ -104,6 +107,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
       frames,
       (action, signal) => enqueue(dispatch, action, signal),
       model,
+      execution,
     );
     const cancel = () => control.stop();
     job.signal.addEventListener("abort", cancel, { once: true });

@@ -320,3 +320,45 @@ test("pausing microphone capture lets an accepted voice task finish", async () =
   assert.deepEqual(actions, [ActionKind.Scroll]);
   await session.close();
 });
+
+test("optional step limit resets per command and respects model completion at the boundary", async () => {
+  const results: Delivery[] = [];
+  let calls = 0;
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    maxSteps: 2,
+    onError: assert.fail,
+    onDelivery(result) {
+      results.push(result);
+    },
+    dispatch: async () => {},
+    model: {
+      async propose() {
+        calls++;
+        assert.ok(calls <= 4);
+        return { ...scroll, more: calls !== 4 };
+      },
+    },
+  });
+  assert.equal(await session.command("keep scrolling"), Delivery.StepLimit);
+  assert.equal(calls, 2);
+  assert.equal(await session.command("scroll twice"), Delivery.Applied);
+  assert.equal(calls, 4);
+  assert.deepEqual(results, [Delivery.StepLimit, Delivery.Applied]);
+  await session.close();
+});
+
+test("reject invalid step limits at session creation", () => {
+  for (const maxSteps of [0, -1, 1.5, Infinity, NaN]) {
+    assert.throws(
+      () =>
+        openDesktopSession({
+          maxSteps,
+          frames: new FrameSource(async () => Uint8Array.of(1)),
+          dispatch: async () => {},
+          onError: assert.fail,
+        }),
+      RangeError,
+    );
+  }
+});

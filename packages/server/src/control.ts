@@ -1,3 +1,4 @@
+import { validateExecution, type ExecutionOptions } from "./execution.js";
 import { plan, confirmFocus, type GestureRecord } from "./plan.js";
 import {
   type DesktopModel,
@@ -143,6 +144,7 @@ export enum Delivery {
   NoVision,
   NoTarget,
   FocusUnconfirmed,
+  StepLimit,
 }
 export interface DesktopPlanner {
   propose: DesktopModel;
@@ -154,11 +156,14 @@ export interface DesktopPlanner {
   ) => Promise<Point | null>;
 }
 export type Dispatch = (action: Action, signal: AbortSignal) => Promise<void>;
+export type { ExecutionOptions } from "./execution.js";
 export function controller(
   frames: FrameSource,
   dispatch: Dispatch,
   backend?: Predictor | DesktopPlanner,
+  execution: ExecutionOptions = {},
 ) {
+  const { maxSteps } = validateExecution(execution);
   const model = backend && "propose" in backend ? backend.propose : undefined;
   const refineField =
     backend && "refineField" in backend ? backend.refineField : undefined;
@@ -184,7 +189,8 @@ export function controller(
         if (model && typeof command === "string") {
           const history: GestureRecord[] = [];
           let screen = current;
-          while (true) {
+          // A field edit is one step, including refinement and focus checks.
+          for (let step = 1; ; step++) {
             job.signal.throwIfAborted();
             const proposal = await plan(
               model,
@@ -214,6 +220,7 @@ export function controller(
             const latest = await frames.fresh();
             // Nothing has been dispatched yet. Replan without recording the stale gesture.
             if (latest.frameId !== screen.frameId) {
+              if (step === maxSteps) return Delivery.StepLimit;
               screen = latest;
               continue;
             }
@@ -246,6 +253,7 @@ export function controller(
               }
             }
             if (!proposal.more) return Delivery.Applied;
+            if (step === maxSteps) return Delivery.StepLimit;
             history.push(proposal);
             await new Promise((resolve) => setTimeout(resolve, 150));
             job.signal.throwIfAborted();

@@ -309,6 +309,7 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
       console.log("Desktop request", Delivery[outcome], "frame", previous);
     const messages: Record<Delivery, string> = {
       [Delivery.Applied]: "Input sent",
+      [Delivery.StepLimit]: "Stopped at the configured step limit.",
       [Delivery.Changed]: "The screen changed. Please try again.",
       [Delivery.FocusUnconfirmed]:
         "Couldn’t confirm the field had focus. No text entered.",

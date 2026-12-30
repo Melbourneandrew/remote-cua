@@ -411,3 +411,35 @@ test("long requests and field text survive the controller intact", async () => {
   assert.equal(await host.run(request), Delivery.Applied);
   assert.deepEqual(sent.at(-1), { kind: ActionKind.Type, text });
 });
+
+test("a single permitted step includes the full field edit", async () => {
+  const sent: Action[] = [];
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(sent.length + 1)),
+    async (action) => {
+      sent.push(action);
+    },
+    {
+      propose: async () => (sent.length ? { focused: true } : fill),
+      refineField: async () => at,
+    },
+    { maxSteps: 1 },
+  );
+  assert.equal(await host.run("Search"), Delivery.Applied);
+  assert.equal(sent.length, 4);
+});
+test("screen churn consumes a configured step without clicking stale coordinates", async () => {
+  let revision = 1;
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(revision)),
+    async () => assert.fail(),
+    {
+      propose: async () => {
+        assert.equal(revision++, 1);
+        return fill;
+      },
+    },
+    { maxSteps: 1 },
+  );
+  assert.equal(await host.run("Search"), Delivery.StepLimit);
+});
