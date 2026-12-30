@@ -298,7 +298,7 @@ surface.addEventListener("keydown", (event) => {
 });
 surface.addEventListener("paste", (event) => {
   const text = event.clipboardData?.getData("text/plain");
-  if (!text || text.length > 2048 || /[\r\n]/.test(text)) return;
+  if (!text || /[\r\n]/.test(text)) return;
   event.preventDefault();
   send(Message.Keyboard, { text });
 });

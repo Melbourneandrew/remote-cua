@@ -310,8 +310,6 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     const messages: Record<Delivery, string> = {
       [Delivery.Applied]: "Input sent",
       [Delivery.Changed]: "The screen changed. Please try again.",
-      [Delivery.Limit]:
-        "Stopped at the step or repetition limit. Check the screen.",
       [Delivery.FocusUnconfirmed]:
         "Couldn’t confirm the field had focus. No text entered.",
       [Delivery.Rejected]: automated
@@ -361,11 +359,12 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
     if (native) changed();
     micTimeout = setTimeout(() => {
       if (mic !== now) return;
-      stop();
-      send(Message.Reset, epoch);
-      status(
-        "Microphone paused after 10 minutes. Click the waveform to resume.",
-      );
+      session.pauseMicrophone();
+      mute();
+      if (!running)
+        status(
+          "Microphone paused after 10 minutes. Click the waveform to resume.",
+        );
     }, 600000);
     try {
       await session.listen();
@@ -398,7 +397,6 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
           ? { kind: ActionKind.Key, key }
           : typeof text === "string" &&
               text.length > 0 &&
-              text.length <= 2048 &&
               !hasControlCharacters(text)
             ? { kind: ActionKind.Type, text }
             : undefined;
@@ -452,8 +450,6 @@ async function start(ws: WebSocket, endpoint: Endpoint) {
         return;
       }
       if (type === Message.Command && typeof data === "string") {
-        if (data.length > 200)
-          return status("Command too long. Use up to 200 characters.");
         inputVersion++;
         return session.command(data);
       }

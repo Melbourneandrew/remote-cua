@@ -83,6 +83,9 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     interrupt();
     manualStop.abort();
     manualStop = new AbortController();
+    pauseMicrophone();
+  }
+  function pauseMicrophone() {
     clearAudio();
     listening?.abort();
     stream = undefined;
@@ -160,7 +163,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
       for await (const item of source.commands) {
         if (signal.aborted) break;
         void command(item.text, item.frameId).catch((error) => {
-          if (!signal.aborted) options.onError(error);
+          if (!closed) options.onError(error);
         });
       }
     } catch (error) {
@@ -177,6 +180,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
   return {
     command,
     interrupt,
+    pauseMicrophone,
     stop,
     manual,
     listen() {

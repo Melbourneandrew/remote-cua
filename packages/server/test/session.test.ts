@@ -118,7 +118,7 @@ test("a slow frame consumer does not build a backlog", async () => {
   assert.equal(captures, 2);
 });
 
-test("use the screen at finalization and block changes during inference", async () => {
+test("use the screen at finalization and replan changes during inference", async () => {
   let value = 1;
   const frames = new FrameSource(async () => Uint8Array.of(value));
   await frames.read();
@@ -133,6 +133,10 @@ test("use the screen at finalization and block changes during inference", async 
     },
     model: {
       async propose({ screen }) {
+        if (value === 3) {
+          assert.equal(screen.jpeg[0], 3);
+          return null;
+        }
         assert.equal(screen.jpeg[0], 2);
         value++;
         return scroll;
@@ -160,7 +164,7 @@ test("use the screen at finalization and block changes during inference", async 
   await frames.read();
   finish();
   await tick();
-  assert.deepEqual(results, [Delivery.Changed]);
+  assert.deepEqual(results, [Delivery.Rejected]);
   await session.close();
   await task;
 });
@@ -272,5 +276,47 @@ test("stop cancels queued manual gestures", async () => {
   });
   session.stop();
   assert.equal(await action, Delivery.Stopped);
+  await session.close();
+});
+
+test("pausing microphone capture lets an accepted voice task finish", async () => {
+  const started = gate(),
+    release = gate();
+  const actions: ActionKind[] = [];
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    onError: assert.fail,
+    dispatch: async (action) => {
+      actions.push(action.kind);
+    },
+    model: {
+      async propose() {
+        started.resolve();
+        await release.promise;
+        return scroll;
+      },
+    },
+    speech: {
+      async open(signal) {
+        return {
+          send() {},
+          async close() {},
+          commands: new ReadableStream<{ text: string; frameId: number }>({
+            start(out) {
+              out.enqueue({ text: "Show more", frameId: 1 });
+              signal.addEventListener("abort", () => out.close());
+            },
+          }),
+        };
+      },
+    },
+  });
+  const listening = session.listen();
+  await started.promise;
+  session.pauseMicrophone();
+  await listening;
+  release.resolve();
+  await tick();
+  assert.deepEqual(actions, [ActionKind.Scroll]);
   await session.close();
 });

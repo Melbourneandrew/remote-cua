@@ -5,7 +5,7 @@ description: The model sees the full request and the screen. The controller vali
 
 ## Give a goal
 
-Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot when it needs another gesture, up to four calls per request. “Input sent” means the relay received the events. Check the result on screen.
+Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot after each gesture that requests another step. The controller sets no step or repetition cap. A looping model can keep incurring charges until interrupted. “Input sent” means the relay received the events. Check the result on screen.
 
 ## Command status
 
@@ -28,15 +28,15 @@ The live controller requests one structured response with each screenshot. These
 | `clear` | Click an editable field, verify focus, then select all and press Backspace without submitting |
 | `abstain` | Stop without another input |
 
-Text is limited to 160 UTF-16 code units without ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. Enter ends the sequence. There is no general shell, browser DOM or file tool.
+Text must exclude ASCII control characters. Pointer coordinates use integers from 0 through 1000. The model can request another observation with `more`. The model can continue after Enter, a search or clearing a field. There is no general shell, browser DOM or file tool.
 
-A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. If only two calls remain the controller skips the close-up. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
+A field replacement typically takes three model calls. The first locates the field, the second refines the point in a close-up, and the third looks for focus in the updated image. Unchanged pixels or uncertain focus stop the fill. This can reject a field that already has focus. A visual check cannot prove OS focus. Standalone `type` and `press` use current focus directly.
 
 The [live example](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/web/host.ts) uses [openDesktopSession](https://github.com/Melbourneandrew/remote-cua/blob/main/packages/server/src/session.ts) from `@remote-cua/server`. Reserve `openPointSession` (formerly `openSession`) for coordinate benchmarks. Use an isolated guest with synthetic data. Restricting input shape cannot prevent a valid click from triggering a sensitive effect.
 
 ## Where the actions came from
 
-[LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) supports coordinate clicks, typing into a named field, keys and scrolling. [Freefall’s live tools](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L115-L165) group commands under `act` and resolve targets with descriptions or references. The eleven JSON choices here are specific to remote-cua. We split scrolling by direction and added field replacement with optional submission and a visual focus check.
+[LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) supports coordinate clicks, typing into a named field, keys and scrolling. [Freefall’s live tools](https://github.com/walidboulanouar/freefall/blob/e2644207c196d70f737a4a4260e30a34baefe470/src/freefall/live/agent.py#L115-L165) group commands under `act` and resolve targets with descriptions or references. The twelve JSON choices here are specific to remote-cua. We split scrolling by direction and added field replacement with optional submission and a visual focus check.
 
 ## Stream inputs to the SDK
 

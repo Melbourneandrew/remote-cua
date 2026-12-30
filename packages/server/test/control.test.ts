@@ -143,6 +143,7 @@ enum Tool {
   Submit = "fill_and_enter",
   Click = "click",
   Press = "press",
+  Scroll = "scroll_down",
   Shell = "shell",
 }
 const fill = {
@@ -167,7 +168,7 @@ test("full unmodified request and pixels go to the model before action validatio
         assert.equal(command, request);
         if (sent.length) return { focused: true };
         assert.deepEqual(screen.jpeg, Uint8Array.of(1));
-        return { ...fill, more: true };
+        return fill;
       },
     },
   );
@@ -216,14 +217,18 @@ test("a follow-up uses the changed screen and original goal", async () => {
       frame++;
     },
     {
-      propose: async ({ screen, command }) => {
+      propose: async ({ screen, command, system }) => {
         assert.equal(command, "Show Europe");
+        if (frame === 2) {
+          assert.match(system, /"target":"Regions"/);
+          assert.match(system, /"x":830,"y":100/);
+        }
         assert(screen.jpeg[0] !== undefined);
         seen.push(screen.jpeg[0]);
         return {
           ...fill,
           action: Tool.Click,
-          text: "",
+          text: frame === 1 ? "Regions" : "Europe",
           y: frame * 100,
           more: frame === 1,
         };
@@ -248,7 +253,7 @@ test("a missed field click cannot type into an unchanged screen", async () => {
     [ActionKind.Click],
   );
 });
-test("a standalone Enter cannot authorize another step", async () => {
+test("Enter and repeated scrolls can continue until the model finishes", async () => {
   const sent: Action[] = [];
   const host = controller(
     source(),
@@ -256,40 +261,48 @@ test("a standalone Enter cannot authorize another step", async () => {
       sent.push(a);
     },
     {
-      propose: async () => ({
-        ...fill,
-        action: Tool.Press,
-        text: Key.Enter,
-        more: true,
-      }),
-    },
-  );
-  assert.equal(await host.run("Submit"), Delivery.Applied);
-  assert.equal(sent.length, 1);
-});
-test("model-backed input fails closed on changed screen or repeated action", async () => {
-  let revision = 0;
-  const host = controller(
-    new FrameSource(async () => Uint8Array.of(revision)),
-    async () => assert.fail(),
-    {
       propose: async () => {
-        revision++;
-        return fill;
+        assert.ok(sent.length < 8);
+        if (!sent.length)
+          return { ...fill, action: Tool.Press, text: Key.Enter, more: true };
+        return {
+          ...fill,
+          action: Tool.Scroll,
+          text: "",
+          more: sent.length < 7,
+        };
       },
     },
   );
-  assert.equal(await host.run("Find Acme"), Delivery.Changed);
-  let count = 0;
-  const repeat = controller(
-    source(),
-    async () => {
-      count++;
-    },
-    { propose: async () => ({ ...fill, action: Tool.Click, more: true }) },
+  assert.equal(
+    await host.run("Submit the search then scroll down seven times"),
+    Delivery.Applied,
   );
-  assert.equal(await repeat.run("Do this"), Delivery.Limit);
-  assert.equal(count, 1);
+  assert.equal(sent.length, 8);
+  assert.deepEqual(sent[0], { kind: ActionKind.Key, key: Key.Enter });
+  assert.ok(sent.slice(1).every((a) => a.kind === ActionKind.Scroll));
+});
+test("discard a stale proposal and plan on fresh pixels without replaying input", async () => {
+  let revision = 0;
+  const sent: Action[] = [];
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(revision)),
+    async (a) => {
+      sent.push(a);
+    },
+    {
+      propose: async ({ screen }) => {
+        assert.equal(screen.jpeg[0], revision);
+        if (revision === 0) {
+          revision++;
+          return fill;
+        }
+        return { ...fill, action: Tool.Click, x: 250, y: 750 };
+      },
+    },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Applied);
+  assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
 });
 test("a changed frame during focus confirmation cancels the rest of a fill", async () => {
   let revision = 1;
@@ -312,7 +325,7 @@ test("a changed frame during focus confirmation cancels the rest of a fill", asy
   assert.equal(await host.run("Find Acme"), Delivery.Changed);
   assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
 });
-test("the four-call budget includes zoom and focus confirmation", async () => {
+test("zoom, focus and search submission do not cut off follow-up work", async () => {
   let calls = 0,
     revision = 1;
   const host = controller(
@@ -324,7 +337,8 @@ test("the four-call budget includes zoom and focus confirmation", async () => {
       propose: async () => {
         calls++;
         if (calls === 1) return { ...fill, action: Tool.Click, more: true };
-        if (calls === 2) return { ...fill, action: Tool.Fill, more: true };
+        if (calls === 2) return { ...fill, more: true };
+        if (calls === 5) return { ...fill, action: Tool.Click };
         return { focused: true };
       },
       refineField: async () => {
@@ -333,12 +347,13 @@ test("the four-call budget includes zoom and focus confirmation", async () => {
       },
     },
   );
-  assert.equal(await host.run("Find Acme"), Delivery.Limit);
-  assert.equal(calls, 4);
+  assert.equal(await host.run("Search and open Acme"), Delivery.Applied);
+  assert.equal(calls, 5);
+  assert.equal(revision, 7);
 });
 
 test("clear checks focus and removes only the field contents without submitting", async () => {
-  const request = "delete the content in the input";
+  const request = "delete the content in the input and tab forward";
   for (const focused of [true, false]) {
     const sent: Action[] = [];
     const host = controller(
@@ -349,7 +364,9 @@ test("clear checks focus and removes only the field contents without submitting"
       {
         async propose({ command }) {
           assert.equal(command, request);
-          if (sent.length) return { focused };
+          if (sent.length === 1) return { focused };
+          if (sent.length > 1)
+            return { ...fill, action: Tool.Press, text: Key.Tab };
           return { ...fill, action: Tool.Clear, text: "", more: true };
         },
       },
@@ -366,8 +383,31 @@ test("clear checks focus and removes only the field contents without submitting"
             click,
             { kind: ActionKind.Key, key: Key.SelectAll },
             { kind: ActionKind.Key, key: Key.Backspace },
+            { kind: ActionKind.Key, key: Key.Tab },
           ]
         : [click],
     );
   }
+});
+
+test("long requests and field text survive the controller intact", async () => {
+  const text = "Acme ".repeat(90);
+  const request = "Replace this field with " + text;
+  const sent: Action[] = [];
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(sent.length + 1)),
+    async (a) => {
+      sent.push(a);
+    },
+    {
+      async propose({ command }) {
+        assert.equal(command, request);
+        return sent.length
+          ? { focused: true }
+          : { ...fill, action: Tool.Fill, text };
+      },
+    },
+  );
+  assert.equal(await host.run(request), Delivery.Applied);
+  assert.deepEqual(sent.at(-1), { kind: ActionKind.Type, text });
 });

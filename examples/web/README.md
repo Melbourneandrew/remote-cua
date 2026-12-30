@@ -7,7 +7,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://127.0.0.1:8741 in one tab. Chromium opens a sample report and review notes in two tabs on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
+Open http://127.0.0.1:8741 in one tab. Chromium opens a sample report and review notes in two tabs on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes without cancelling a task already in progress. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
 
 **New desktop** starts another local Docker container. The sidebar supports four desktops including the pinned desktop. Switching reconnects the viewer and stops microphone capture and pending commands in this tab. Each desktop keeps its own app state. To discard an extra desktop, switch away and use its × button. Stopping the host releases the containers it started. Vercel mode uses one lease and disables creation.
 

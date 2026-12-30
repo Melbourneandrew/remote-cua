@@ -1,4 +1,4 @@
-import { plan, confirmFocus } from "./plan.js";
+import { plan, confirmFocus, type GestureRecord } from "./plan.js";
 import {
   type DesktopModel,
   InputKind,
@@ -53,7 +53,7 @@ export async function resolveCommand(
   predictor?: Predictor,
 ): Promise<Action | null> {
   const text = normalizeCommand(command);
-  const type = /^type (.{1,160})$/i.exec(text);
+  const type = /^type (.+)$/i.exec(text);
   if (type?.[1] && !hasControlCharacters(type[1]))
     return { kind: ActionKind.Type, text: type[1] };
   const press = /^press (.+)$/i.exec(text);
@@ -142,7 +142,6 @@ export enum Delivery {
   Busy,
   NoVision,
   NoTarget,
-  Limit,
   FocusUnconfirmed,
 }
 export interface DesktopPlanner {
@@ -183,10 +182,9 @@ export function controller(
           return Delivery.Changed;
         job.signal.throwIfAborted();
         if (model && typeof command === "string") {
-          const history: Action[][] = [];
+          const history: GestureRecord[] = [];
           let screen = current;
-          let remaining = 4;
-          while (remaining-- > 0) {
+          while (true) {
             job.signal.throwIfAborted();
             const proposal = await plan(
               model,
@@ -199,33 +197,26 @@ export function controller(
             const first = proposal.actions[0];
             if (!first) return Delivery.NoTarget;
             if (
+              refineField &&
               first.kind === ActionKind.Click &&
               proposal.actions.length > 1
             ) {
-              // Reserve a model call for focus confirmation before clicking.
-              if (remaining < 1) return Delivery.Limit;
-              if (refineField && remaining >= 2) {
-                remaining--;
-                const at = await refineField(
-                  command,
-                  screen,
-                  first.at,
-                  job.signal,
-                );
-                job.signal.throwIfAborted();
-                if (!at || !valid(at)) return Delivery.NoTarget;
-                first.at = at;
-              }
+              const at = await refineField(
+                command,
+                screen,
+                first.at,
+                job.signal,
+              );
+              job.signal.throwIfAborted();
+              if (!at || !valid(at)) return Delivery.NoTarget;
+              first.at = at;
             }
-            if (
-              history.some(
-                (prior) =>
-                  JSON.stringify(prior) === JSON.stringify(proposal.actions),
-              )
-            )
-              return Delivery.Limit;
-            if ((await frames.fresh()).frameId !== screen.frameId)
-              return Delivery.Changed;
+            const latest = await frames.fresh();
+            // Nothing has been dispatched yet. Replan without recording the stale gesture.
+            if (latest.frameId !== screen.frameId) {
+              screen = latest;
+              continue;
+            }
             for (const action of proposal.actions) {
               job.signal.throwIfAborted();
               await dispatch(action, job.signal);
@@ -234,7 +225,6 @@ export function controller(
                 action.kind === ActionKind.Click &&
                 proposal.actions.length > 1
               ) {
-                if (remaining-- <= 0) return Delivery.Limit;
                 await new Promise((resolve) => setTimeout(resolve, 100));
                 job.signal.throwIfAborted();
                 const focused = await frames.fresh();
@@ -256,12 +246,11 @@ export function controller(
               }
             }
             if (!proposal.more) return Delivery.Applied;
-            history.push(proposal.actions);
+            history.push(proposal);
             await new Promise((resolve) => setTimeout(resolve, 150));
             job.signal.throwIfAborted();
             screen = await frames.fresh();
           }
-          return Delivery.Limit;
         }
         let attempted = false;
         const tracker: Predictor = {
