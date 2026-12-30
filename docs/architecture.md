@@ -1,6 +1,6 @@
 # Desktop session architecture
 
-The [live example](../examples/web) runs a browser, a trusted Node host and a Linux desktop running Firefox on XFCE. The host owns model credentials and input. Each local Docker desktop owns its browser tabs. The Eve example hands off to a workspace URL. This document takes precedence over the earlier research notes.
+The [live example](../examples/web) runs a browser, a trusted Node host and a Linux desktop running Chromium on XFCE. The host owns model credentials and input. Each local Docker desktop owns its browser tabs. The Eve example hands off to a workspace URL. This document takes precedence over the earlier research notes.
 
 ## Package boundaries
 

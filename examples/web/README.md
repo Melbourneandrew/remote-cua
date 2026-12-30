@@ -7,7 +7,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://127.0.0.1:8741 in one tab. Firefox opens a sample report and review notes in two tabs on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
+Open http://127.0.0.1:8741 in one tab. Chromium opens a sample report and review notes in two tabs on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
 
 **New desktop** starts another local Docker container. The sidebar supports four desktops including the pinned desktop. Switching reconnects the viewer and stops microphone capture and pending commands in this tab. Each desktop keeps its own app state. To discard an extra desktop, switch away and use its × button. Stopping the host releases the containers it started. Vercel mode uses one lease and disables creation.
 
@@ -17,7 +17,7 @@ Optionally export AI_GATEWAY_API_KEY in the host shell for Grok STT and Inkling 
 
 ## Regression checks
 
-Use `LIVE_FIXTURE=report pnpm dev` for the instrumented Python report. These checks read its state files and do not run against Firefox. With the browser disconnected, run `cd examples/web && pnpm exec tsx check.ts` on a fresh fixture. The optional --voice flag uses macOS say and FFmpeg with real provider calls. The host checks browser origins and allows one local session. It lacks production login, policy enforcement and multi-user isolation.
+Use `LIVE_FIXTURE=report pnpm dev` for the instrumented Python report. These checks read its state files and do not run against Chromium. With the browser disconnected, run `cd examples/web && pnpm exec tsx check.ts` on a fresh fixture. The optional --voice flag uses macOS say and FFmpeg with real provider calls. The host checks browser origins and allows one local session. It lacks production login, policy enforcement and multi-user isolation.
 
 Add `--vision` to the check to open the region menu and choose Europe with real model coordinates. Run on a fresh fixture. Visual predictions can miss. A relay acknowledgement alone is insufficient, so the check also reads guest state. The sample uses a steady text caret to avoid unrelated frame changes. The [low-level probe](../../experiments/desktop/probe.mjs) and fixture-check.ts still use the original gesture fixture. Launch it with `LIVE_FIXTURE=1 pnpm dev` from the repository root.
 
@@ -52,3 +52,7 @@ Build from the full pnpm workspace with `pnpm --filter @remote-cua/web build`. T
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMelbourneandrew%2Fremote-cua&root-directory=examples/web)
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web)
+
+## Local desktop image
+
+Chromium runs as the non-root node user with its browser sandbox enabled. Docker uses the [Playwright v1.56.1 seccomp profile](https://github.com/microsoft/playwright/blob/v1.56.1/utils/docker/seccomp_profile.json) from [desktop/playwright](desktop/playwright) for these containers. It permits the namespace operations Chromium needs. See [Playwright’s Docker guidance](https://playwright.dev/docs/docker). Avoid sensitive accounts and untrusted workloads in this local demo.

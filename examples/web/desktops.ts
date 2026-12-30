@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { setTimeout as wait } from "node:timers/promises";
@@ -23,6 +24,14 @@ export function newDesktop(image: string) {
         "--rm",
         "-d",
         "--shm-size=512m",
+        "--security-opt",
+        "seccomp=" +
+          fileURLToPath(
+            new URL(
+              "./desktop/playwright/seccomp_profile.json",
+              import.meta.url,
+            ),
+          ),
         "-p",
         "127.0.0.1::8080",
         image,

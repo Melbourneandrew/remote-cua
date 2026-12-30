@@ -118,7 +118,7 @@ const server = createServer((req, res) => {
     "Content-Security-Policy":
       "default-src 'self'; connect-src 'self' ws://" +
       host +
-      "; style-src 'unsafe-inline'; img-src blob:; frame-ancestors 'none'",
+      "; style-src 'unsafe-inline'; img-src 'self' blob:; frame-ancestors 'none'",
   });
   res.end(
     req.url === "/viewer.js"

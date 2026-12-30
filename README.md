@@ -15,7 +15,7 @@ pnpm dev
 
 Open [the live desktop](http://127.0.0.1:8741). No keys are needed for direct input or explicit typing and key commands. Set AI_GATEWAY_API_KEY before launching for voice and visual commands. Optionally set CEREBRAS_API_KEY for direct vision. Provider use can incur charges. Use only synthetic data and keep the ports local.
 
-Each local desktop runs Firefox on XFCE in its own Docker container. Open tabs with **+**, click the address bar to type or paste a URL, or choose **New desktop** for another browser profile. Visual commands share the screen with your model provider. The [Eve tool](examples/eve) returns a configured workspace link.
+Each local desktop runs Chromium on XFCE in its own Docker container. Open tabs with **+**, click the address bar to type or paste a URL, or choose **New desktop** for another browser profile. Visual commands share the screen with your model provider. The [Eve tool](examples/eve) returns a configured workspace link.
 
 ## Verify
 

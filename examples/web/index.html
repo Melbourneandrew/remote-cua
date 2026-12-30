@@ -50,8 +50,9 @@
     footer {
       display: grid;
       justify-items: center;
-      gap: 12px;
-      padding: 14px 0 25px;
+      gap: 4px;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 6px 12px 12px;
     }
     form {
       display: flex;
@@ -99,11 +100,6 @@
       font-size: 13px;
     }
 
-    footer {
-      position: relative;
-      padding: 12px 14px 24px;
-      gap: 10px;
-    }
     form {
       transition:
         width 0.26s cubic-bezier(0.16, 1, 0.3, 1),
@@ -124,7 +120,7 @@
       color: #eee;
     }
     #heard:empty {
-      visibility: hidden;
+      display: none;
     }
     #heard {
       height: 18px;
@@ -199,8 +195,8 @@
     }
     #viewer { flex:1; min-width:0; display:flex; flex-direction:column }
     form, form.active, #heard { max-width:100% }
-    footer { grid-template-columns:minmax(0,1fr) }
-    aside { order:-1;width:clamp(184px,22vw,232px);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
+
+    aside { order:-1;width:clamp(176px,18vw,220px);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
     aside header,#list>div {display:flex;align-items:center;gap:3px}
     aside button {background:none;display:flex;gap:10px;justify-content:flex-start;flex:1;min-width:0;width:auto;height:34px;padding:0 10px;font:inherit;color:#ccc;border-radius:8px;text-align:left}
     aside button:hover {background:#232324}
@@ -216,7 +212,7 @@
   </style>
   <div id="viewer">
   <main tabindex="0" aria-label="Remote desktop">
-    <img hidden alt="Remote revenue report" /><canvas hidden aria-label="Remote revenue report"></canvas>
+    <img hidden alt="Remote desktop" /><canvas hidden aria-label="Remote desktop"></canvas>
     <div id="pointer" hidden>
       <svg width="26" height="28" viewBox="0 0 30 32">
         <path
