@@ -233,3 +233,12 @@ export async function openSession(
   return { send, proposals: proposals(), close };
 }
 export * from "./provider.js";
+
+// Model output stays untrusted until the controller validates the proposal.
+export type DesktopModel = (request: {
+  command: string;
+  screen: Screen;
+  signal: AbortSignal;
+  system: string;
+  schema: Record<string, unknown>;
+}) => Promise<unknown>;

@@ -1,7 +1,11 @@
 ---
 title: Desktop input
-description: Each command requests a single action. The vision model supplies coordinates and the controller chooses the input events.
+description: The model sees the full request and the screen. The controller validates each proposed gesture before sending input.
 ---
+
+## Give a goal
+
+Try **Search accounts for Fieldwork**. The model can locate the field, replace its contents and press Enter. It receives an updated screenshot when it needs another gesture, up to four calls per request. “Input sent” means the relay received the events. Check the result on screen.
 
 ## Point and click
 

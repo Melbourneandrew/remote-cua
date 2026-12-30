@@ -43,7 +43,7 @@ async function until(fn: () => boolean) {
 async function next(data: unknown, manual = true) {
   status = "";
   send(manual ? Message.Manual : Message.Command, data);
-  await until(() => status === "Applied");
+  await until(() => status === "Input sent");
   await delay(300);
 }
 try {
@@ -75,11 +75,11 @@ try {
     send(Message.Listen);
     await until(() => status === "Listening");
     const audio = Buffer.concat([pcm, Buffer.alloc(112000)]);
-    for (let i = 0; i < audio.length && status !== "Applied"; i += 1600) {
+    for (let i = 0; i < audio.length && status !== "Input sent"; i += 1600) {
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => status === "Applied");
+    await until(() => status === "Input sent");
     send(Message.Stop);
     await delay(400);
   } else await next({ x: 0.86, y: 0.16 });

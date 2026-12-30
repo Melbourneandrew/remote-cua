@@ -139,6 +139,10 @@ def sort():
     draw()
 
 
+def search_key(value):
+    return "".join(char for char in value.casefold() if char.isalnum()) or value.casefold()
+
+
 def rows():
     p = periods.index(state["range"])
     rng = random.Random(p + 36)
@@ -156,7 +160,7 @@ def rows():
             r
             for r in data
             if state["region"] in (regions[0], r[1])
-            and state["submitted"].casefold() in r[0].casefold()
+            and search_key(state["submitted"]) in search_key(r[0])
         ),
         key=lambda r: r[2],
         reverse=descending,
@@ -168,6 +172,7 @@ def draw():
     targets.clear()
     p = periods.index(state["range"])
     data = rows()
+    state["matches"] = [row[0] for row in data]
     total = sum(row[2] for row in data)
     text(48, 46, "Revenue", 31, bold=True)
     text(227, 48, dates[p], 17, muted)
@@ -226,15 +231,15 @@ def draw():
     c.create_line(48, 379, 1232, 379, fill=rule)
     text(48, 424, "Accounts", 23, bold=True)
     text(202, 425, state["selected"] or f"{len(data)} results", 17, muted)
-    box(896, 402, 336, 44, rule)
-    box(897, 403, 334, 42, "#191b1d")
+    box(896, 395, 336, 58, rule)
+    box(897, 396, 334, 56, "#191b1d")
     c.create_oval(913, 416, 926, 429, outline=muted, width=2)
     c.create_line(925, 428, 931, 434, fill=muted, width=2)
     search.place(x=944, y=410, width=271, height=28)
     if not search.get() and root.focus_get() != search:
         search.place_forget()
         text(945, 424, "Search accounts", 17, muted)
-        target(896, 402, 336, 44, focus)
+    target(896, 395, 336, 58, focus)
     box(48, 465, 1184, 42, "#1b1d1f", 6)
     for x, title, anchor in [
         (65, "Account", "w"),

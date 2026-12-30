@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "remote-cua": "workspace:*"
+    "remote-cua": "workspace:*",
+    "zod": "4"
   },
   "exports": "./src/index.ts"
 }

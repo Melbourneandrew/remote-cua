@@ -136,3 +136,94 @@ test("voice phrasing resolves to the same action and reports distinct failures",
     Delivery.Rejected,
   );
 });
+
+enum Tool {
+  Submit = "fill_and_enter",
+  Click = "click",
+  Press = "press",
+  Shell = "shell",
+}
+const fill = {
+  action: Tool.Submit,
+  text: "field.work",
+  x: 830,
+  y: 590,
+  endX: 0,
+  endY: 0,
+  more: false,
+};
+test("full unmodified request and pixels go to the model before action validation", async () => {
+  const sent: Action[] = [];
+  const request = "Search accounts for field.work.";
+  const host = controller(
+    source(),
+    async (a) => {
+      sent.push(a);
+    },
+    {
+      async propose({ command, screen }) {
+        assert.equal(command, request);
+        assert.deepEqual(screen.jpeg, Uint8Array.of(1));
+        return { ...fill, more: true };
+      },
+    },
+  );
+  assert.equal(await host.run(request), Delivery.Applied);
+  assert.deepEqual(sent, [
+    { kind: ActionKind.Click, at: { x: 0.83, y: 0.59 } },
+    { kind: ActionKind.Key, key: Key.SelectAll },
+    { kind: ActionKind.Type, text: "field.work" },
+    { kind: ActionKind.Key, key: Key.Enter },
+  ]);
+});
+test("untrusted model actions are checked before any input", async () => {
+  for (const invalid of [
+    { ...fill, x: 1001 },
+    { ...fill, action: Tool.Shell },
+    { ...fill, action: Tool.Press, text: "ctrl+q" },
+    { ...fill, text: "a\nb" },
+  ]) {
+    const host = controller(source(), async () => assert.fail(), {
+      propose: async () => invalid,
+    });
+    assert.equal(await host.run("Click the button"), Delivery.Rejected);
+  }
+});
+test("interruption cancels remaining input in a composite gesture", async () => {
+  let n = 0;
+  const host = controller(
+    source(),
+    async () => {
+      n++;
+      host.stop();
+    },
+    { propose: async () => fill },
+  );
+  assert.equal(await host.run("Find Acme"), Delivery.Stopped);
+  assert.equal(n, 1);
+});
+test("a follow-up uses the changed screen and original goal", async () => {
+  let frame = 1;
+  const seen: number[] = [];
+  const host = controller(
+    new FrameSource(async () => Uint8Array.of(frame)),
+    async () => {
+      frame++;
+    },
+    {
+      propose: async ({ screen, command }) => {
+        assert.equal(command, "Show Europe");
+        seen.push(screen.jpeg[0]);
+        return {
+          ...fill,
+          action: Tool.Click,
+          text: "",
+          y: frame * 100,
+          more: frame === 1,
+        };
+      },
+    },
+  );
+  assert.equal(await host.run("Show Europe"), Delivery.Applied);
+  assert.deepEqual(seen, [1, 2]);
+});

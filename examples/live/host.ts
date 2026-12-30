@@ -9,15 +9,15 @@ import { openDesktop } from "./transport.js";
 import {
   controller,
   FrameSource,
-  normalizeCommand,
   ActionKind,
   Delivery,
   valid,
   type Action,
 } from "@remote-cua/server";
-import { gatewaySession, integerPointPrompt } from "@remote-cua/vercel-gateway";
+import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 import { InputKind, type Transcriber } from "remote-cua";
+
 import { Message } from "./shared.js";
 const port = Number(process.env.LIVE_PORT ?? 8744);
 const host = "127.0.0.1:" + port;
@@ -45,11 +45,11 @@ const gateway = gatewayKey ? gatewaySession({ apiKey: gatewayKey }) : undefined;
 const vision = process.env.CEREBRAS_API_KEY
   ? cerebras({
       apiKey: process.env.CEREBRAS_API_KEY,
-      system: integerPointPrompt,
+
       reasoningEffort: ReasoningEffort.Minimal,
       maxCompletionTokens: 512,
     })
-  : gateway?.vision;
+  : gateway;
 const bundle = buildSync({
   entryPoints: ["viewer.ts"],
   bundle: true,
@@ -121,6 +121,7 @@ async function start(ws: WebSocket) {
     rtcSession: string | undefined;
   let speech: Awaited<ReturnType<Transcriber["open"]>> | undefined;
   let mic: AbortController | undefined;
+  let micTimeout: ReturnType<typeof setTimeout> | undefined;
   let latest: Buffer | undefined;
   const frames = new FrameSource(async () => {
     const png = await desktop.screenshot();
@@ -136,9 +137,23 @@ async function start(ws: WebSocket) {
       desktop.dispatch(action, signal, (p) => {
         if (!manual) send(Message.Point, { ...p, epoch, sequence: sequence++ });
       }),
-    vision,
+    vision && {
+      async propose(request) {
+        // Match the model's 0–1000 coordinate space to pixel positions.
+        // Both axes are independent. Never pad or crop the model image.
+        const jpeg = await sharp(request.screen.jpeg)
+          .resize(1000, 1000, { fit: "fill" })
+          .jpeg({ quality: 92 })
+          .toBuffer();
+        return vision.propose({
+          ...request,
+          screen: { ...request.screen, jpeg },
+        });
+      },
+    },
   );
   function mute() {
+    clearTimeout(micTimeout);
     mic?.abort();
     mic = undefined;
     void speech?.close().catch(() => {});
@@ -162,10 +177,9 @@ async function start(ws: WebSocket) {
       );
     rtcSession = undefined;
   }
-  const timeout = setTimeout(() => ws.close(1000), 600000);
+
   ws.on("close", () => {
     running = false;
-    clearTimeout(timeout);
     stop();
     desktop.close();
     endRtc();
@@ -198,36 +212,46 @@ async function start(ws: WebSocket) {
     if (running) setTimeout(tick, video ? 110 : 250);
   }
   void tick();
+
   async function run(command: string | Action, revision?: number) {
     const owner = epoch;
     const previous = frames.revision;
 
+    const started = performance.now();
     const outcome = await control.run(command, revision);
+    if (typeof command === "string")
+      console.log(
+        "Desktop request",
+        Delivery[outcome],
+        "frame",
+        previous,
+        "ms",
+        Math.round(performance.now() - started),
+      );
     if (owner !== epoch) return;
     const messages: Record<Delivery, string> = {
-      [Delivery.Applied]: "Applied",
+      [Delivery.Applied]: "Input sent",
       [Delivery.Changed]: "The screen changed. Please try again.",
+      [Delivery.Limit]: "Paused to avoid repeating a step. Check the screen.",
       [Delivery.Rejected]:
-        "Try one command, like “Select last month” or “Scroll down”.",
+        typeof command === "string"
+          ? "No valid action returned. Check the screen."
+          : "Invalid pointer position.",
       [Delivery.Stopped]: "Stopped",
       [Delivery.Busy]:
         "Still working on the previous command. Try again in a moment.",
       [Delivery.NoVision]:
         "Visual commands need a model key. You can still click directly.",
       [Delivery.NoTarget]:
-        "I couldn’t locate that target. Try the exact label on screen.",
+        "The model couldn’t identify a next action on this screen.",
     };
-    if (
-      typeof command === "string" &&
-      outcome === Delivery.Applied &&
-      /^click /i.test(normalizeCommand(command))
-    ) {
+    if (typeof command === "string" && outcome === Delivery.Applied && vision) {
       for (let attempt = 0; attempt < 4; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 85));
         if (owner !== epoch) return;
         if ((await frames.fresh()).frameId !== previous) break;
         if (attempt === 3) {
-          status("Click sent, but no visible change. Check the selection.");
+          status("Input sent, but no visible change. Check the selection.");
           return;
         }
       }
@@ -235,6 +259,10 @@ async function start(ws: WebSocket) {
     if (owner === epoch) status(messages[outcome]);
   }
   function reportError(error: unknown) {
+    console.warn(
+      "Command error",
+      error instanceof Error ? error.name : "unknown",
+    );
     const code =
       error instanceof Error
         ? /^Cerebras HTTP (\d{3})$/.exec(error.message)?.[1]
@@ -250,6 +278,14 @@ async function start(ws: WebSocket) {
   async function listen() {
     if (!gateway || mic) return;
     const now = (mic = new AbortController());
+    micTimeout = setTimeout(() => {
+      if (mic !== now) return;
+      stop();
+      send(Message.Reset, epoch);
+      status(
+        "Microphone paused after 10 minutes. Click the waveform to resume.",
+      );
+    }, 600000);
     try {
       const stream = await gateway.speech.open(
         now.signal,
@@ -377,7 +413,7 @@ async function start(ws: WebSocket) {
         data.length <= 200
       ) {
         if (/^stop$/i.test(data.trim())) return stop();
-        send(Message.Heard, "");
+        send(Message.Heard, data);
         if (Date.now() - last < 250) return;
         last = Date.now();
         status("Working…");

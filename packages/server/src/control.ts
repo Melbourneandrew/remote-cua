@@ -1,34 +1,14 @@
-import { InputKind, type Screen, type Point, type Predictor } from "remote-cua";
+import { plan } from "./plan.js";
+import {
+  type DesktopModel,
+  InputKind,
+  type Screen,
+  type Point,
+  type Predictor,
+} from "remote-cua";
 
-export enum ActionKind {
-  Click,
-  DoubleClick,
-  Move,
-  Scroll,
-  Drag,
-  Type,
-  Key,
-}
-export enum Key {
-  Enter = "enter",
-  Tab = "tab",
-  Backspace = "backspace",
-  Up = "up",
-  Down = "down",
-  Left = "left",
-  Right = "right",
-  SelectAll = "ctrl+a",
-  Escape = "escape",
-}
-export type Action =
-  | {
-      kind: ActionKind.Click | ActionKind.DoubleClick | ActionKind.Move;
-      at: Point;
-    }
-  | { kind: ActionKind.Scroll; at: Point; steps: number }
-  | { kind: ActionKind.Drag; at: Point; to: Point }
-  | { kind: ActionKind.Type; text: string }
-  | { kind: ActionKind.Key; key: Key };
+import { ActionKind, Key, type Action } from "./actions.js";
+export * from "./actions.js";
 export function valid(p: Point) {
   return p && [p.x, p.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
 }
@@ -157,12 +137,15 @@ export enum Delivery {
   Busy,
   NoVision,
   NoTarget,
+  Limit,
 }
 export function controller(
   frames: FrameSource,
   dispatch: (action: Action, signal: AbortSignal) => Promise<void>,
-  predictor?: Predictor,
+  backend?: Predictor | { propose: DesktopModel },
 ) {
+  const model = backend && "propose" in backend ? backend.propose : undefined;
+  const predictor = backend && "predict" in backend ? backend : undefined;
   let active: AbortController | undefined;
   return {
     stop() {
@@ -176,6 +159,40 @@ export function controller(
         if (expected !== undefined && expected !== current.frameId)
           return Delivery.Changed;
         job.signal.throwIfAborted();
+        if (model && typeof command === "string") {
+          const history: Action[][] = [];
+          let screen = current;
+          for (let i = 0; i < 4; i++) {
+            const proposal = await plan(
+              model,
+              command,
+              screen,
+              job.signal,
+              history,
+            );
+            if (!proposal) return Delivery.Rejected;
+            if (!proposal.actions.length) return Delivery.NoTarget;
+            if (
+              history.some(
+                (prior) =>
+                  JSON.stringify(prior) === JSON.stringify(proposal.actions),
+              )
+            )
+              return Delivery.Limit;
+            if ((await frames.fresh()).frameId !== screen.frameId)
+              return Delivery.Changed;
+            for (const action of proposal.actions) {
+              job.signal.throwIfAborted();
+              await dispatch(action, job.signal);
+            }
+            if (!proposal.more) return Delivery.Applied;
+            history.push(proposal.actions);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            job.signal.throwIfAborted();
+            screen = await frames.fresh();
+          }
+          return Delivery.Limit;
+        }
         let attempted = false;
         const tracker: Predictor = {
           predict(...args) {
@@ -206,7 +223,7 @@ export function controller(
         if (job.signal.aborted) return Delivery.Stopped;
         throw e;
       } finally {
-        active = undefined;
+        if (active === job) active = undefined;
       }
     },
   };

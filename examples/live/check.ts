@@ -36,7 +36,7 @@ async function until(fn: () => boolean) {
 async function next(type: Message, data: unknown) {
   status = "";
   send(type, data);
-  await until(() => status === "Applied");
+  await until(() => status.startsWith("Input sent"));
   await delay(300);
 }
 async function speak(phrase: string) {
@@ -69,50 +69,63 @@ async function speak(phrase: string) {
     status = "";
     for (
       let i = 0;
-      i < audio.length && !/^(Applied|Click sent)/.test(status);
+      i < audio.length && !/^Input sent/.test(status);
       i += 1600
     ) {
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => /^(Applied|Click sent)/.test(status));
+    await until(() => /^Input sent/.test(status));
   } finally {
     rmSync(dir, { recursive: true });
   }
 }
 try {
   await until(() => ready);
-  if (process.argv.includes("--voice")) {
-    send(Message.Listen);
-    await until(() => status === "Listening");
-    await speak("Select last month.");
+  if (process.argv.includes("--search")) {
+    if (process.argv.includes("--voice")) {
+      send(Message.Listen);
+      await until(() => status === "Listening");
+      await speak("Search accounts for Fieldwork.");
+      send(Message.Stop);
+      await until(() => off);
+    } else await next(Message.Command, "Search accounts for field.work.");
+    await delay(300);
+    assert.deepEqual(state().matches, ["Fieldwork"]);
+    console.log("Verified Fieldwork as the only result");
+  } else {
+    if (process.argv.includes("--voice")) {
+      send(Message.Listen);
+      await until(() => status === "Listening");
+      await speak("Select last month.");
+      assert.equal(state().range, "Last month");
+      send(Message.Interrupt);
+      await next(Message.Manual, { x: 0.68, y: 0.065 });
+      assert.equal(state().range, "Last week");
+      assert(!off);
+      await speak("Select last month.");
+      assert.equal(state().range, "Last month");
+      await speak("Select last month.");
+      assert.match(status, /no visible change/);
+      assert(!off);
+      send(Message.Stop);
+      await until(() => off);
+    } else await next(Message.Manual, { x: 0.79, y: 0.065 });
     assert.equal(state().range, "Last month");
-    send(Message.Interrupt);
-    await next(Message.Manual, { x: 0.68, y: 0.065 });
-    assert.equal(state().range, "Last week");
-    assert(!off);
-    await speak("Select last month.");
-    assert.equal(state().range, "Last month");
-    await speak("Select last month.");
-    assert.match(status, /no visible change/);
-    assert(!off);
-    send(Message.Stop);
-    await until(() => off);
-  } else await next(Message.Manual, { x: 0.79, y: 0.065 });
-  assert.equal(state().range, "Last month");
-  const vision = process.argv.includes("--vision");
-  if (vision) {
-    await next(Message.Command, "Click All regions");
-    await next(Message.Command, "Select Europe");
-    assert.equal(state().region, "Europe");
+    const vision = process.argv.includes("--vision");
+    if (vision) {
+      await next(Message.Command, "Click All regions");
+      await next(Message.Command, "Select Europe");
+      assert.equal(state().region, "Europe");
+    }
+    await next(Message.Manual, { x: 0.3, y: 0.8, steps: 3 });
+    assert(state().scroll > 0);
+    await next(Message.Manual, { x: 0.82, y: 0.59 });
+    await next(Message.Command, "Type Acme");
+    await next(Message.Command, "Press Enter");
+    assert.equal(state().submitted, "Acme");
+    console.log("Verified", state());
   }
-  await next(Message.Manual, { x: 0.3, y: 0.8, steps: 3 });
-  assert(state().scroll > 0);
-  await next(Message.Manual, { x: 0.82, y: 0.59 });
-  await next(Message.Command, "Type Acme");
-  await next(Message.Command, "Press Enter");
-  assert.equal(state().submitted, "Acme");
-  console.log("Verified", state());
 } finally {
   socket.close();
 }
