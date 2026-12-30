@@ -1,3 +1,4 @@
+import { sidebar } from "./sidebar.js";
 import { playback } from "./playback.js";
 import { meter } from "./meter.js";
 import { bindCursor, InterruptCause } from "@remote-cua/browser";
@@ -5,13 +6,14 @@ import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
   img = document.querySelector("img")!,
   canvas = document.querySelector("canvas")!,
-  button = document.querySelector("button")!,
+  button = document.querySelector<HTMLButtonElement>("form button")!,
   input = document.querySelector("input")!,
   output = document.querySelector("output")!;
 const heard = document.getElementById("heard")!,
   form = document.querySelector("form")!;
 const waveform = meter(document.getElementById("bars")!);
-const socket = new WebSocket("ws://" + location.host + "/session");
+const desktopId = await sidebar();
+const socket = new WebSocket("ws://" + location.host + "/session/" + desktopId);
 let cursor: ReturnType<typeof bindCursor> | undefined,
   decoder: ReturnType<typeof playback>,
   epoch = 0;

@@ -1,6 +1,7 @@
 import { watchDesktop } from "./native.js";
 import { createServer } from "node:http";
-import { dockerDesktop, cloudDesktop } from "./provider.js";
+import { Desktops, launchDesktop, newDesktop } from "./desktops.js";
+import { dockerDesktop, cloudDesktop, type Endpoint } from "./provider.js";
 import { createComputer } from "remote-cua";
 import { readFileSync } from "node:fs";
 import { WebSocketServer, WebSocket } from "ws";
@@ -26,16 +27,18 @@ const cloud = process.argv.includes("--vercel");
 const lease = await createComputer({
   sandbox: cloud
     ? cloudDesktop()
-    : dockerDesktop(
-        process.env.LIVE_CONTAINER,
-        Number(process.env.LIVE_RELAY_PORT ?? 8743),
-      ),
+    : process.argv.includes("--local")
+      ? newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-eval")
+      : dockerDesktop(
+          process.env.LIVE_CONTAINER,
+          Number(process.env.LIVE_RELAY_PORT ?? 8743),
+        ),
 });
-const { url: relay, token } = lease.desktop;
+const desktops = new Desktops(lease, cloud ? undefined : launchDesktop);
 async function shutdown() {
   for (const ws of wss.clients) ws.terminate();
   server.close();
-  await lease.close();
+  await desktops.close();
 }
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => void shutdown());
@@ -60,11 +63,42 @@ const [viewerBundle] = buildSync({
 if (!viewerBundle) throw Error("Viewer build produced no output");
 const bundle = viewerBundle.contents;
 const server = createServer((req, res) => {
+  const path = req.url ?? "";
+  if (req.headers.host !== host) {
+    res.writeHead(403).end();
+    return;
+  }
+  if (path === "/desktops" && req.method === "GET") {
+    res
+      .writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      })
+      .end(JSON.stringify(desktops.list()));
+    return;
+  }
   if (
-    req.headers.host !== host ||
-    req.method !== "GET" ||
-    !["/", "/viewer.js", "/pcm.js"].includes(req.url!)
+    req.method === "POST" &&
+    req.headers.origin === "http://" + host &&
+    req.headers["x-desktop"] === "1"
   ) {
+    const remove = /^\/desktops\/(\d+)\/close$/.exec(path);
+    if (remove || path === "/desktops") {
+      const id = Number(remove?.[1]);
+      const task = remove
+        ? occupied.has(id)
+          ? Promise.resolve(false)
+          : desktops.remove(id)
+        : desktops.add();
+      void task
+        .then((result) =>
+          res.writeHead(result ? 200 : 409).end(JSON.stringify(result)),
+        )
+        .catch(() => res.writeHead(503).end());
+      return;
+    }
+  }
+  if (req.method !== "GET" || !["/", "/viewer.js", "/pcm.js"].includes(path)) {
     res.writeHead(404).end();
     return;
   }
@@ -84,28 +118,33 @@ const server = createServer((req, res) => {
   );
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
-let occupied = false;
+const occupied = new Set<number>();
 server.on("upgrade", (req, socket, head) => {
+  const id =
+    req.url === "/session"
+      ? 1
+      : Number(/^\/session\/(\d+)$/.exec(req.url ?? "")?.[1]);
+  const endpoint = desktops.get(id);
   if (
-    occupied ||
+    !endpoint ||
+    occupied.has(id) ||
     req.headers.host !== host ||
-    req.headers.origin !== "http://" + host ||
-    req.url !== "/session"
+    req.headers.origin !== "http://" + host
   ) {
     socket.destroy();
     return;
   }
   wss.handleUpgrade(req, socket, head, (ws) => {
-    occupied = true;
+    occupied.add(id);
     ws.on("error", () => ws.terminate());
     ws.once("close", () => {
-      occupied = false;
+      occupied.delete(id);
     });
-    start(ws).catch(() => ws.close(1011));
+    start(ws, endpoint).catch(() => ws.close(1011));
   });
 });
-async function start(ws: WebSocket) {
-  const desktop = await openDesktop({ url: relay, token }, cloud);
+async function start(ws: WebSocket, endpoint: Endpoint) {
+  const desktop = await openDesktop(endpoint, cloud);
   if (ws.readyState !== WebSocket.OPEN) {
     desktop.close();
     return;
@@ -329,14 +368,7 @@ async function start(ws: WebSocket) {
       if (type === Message.Fallback) return fallback();
       if (type === Message.Native && !tried) {
         tried = true;
-        native = watchDesktop(
-          lease.desktop,
-          ws,
-          width,
-          height,
-          changed,
-          fallback,
-        );
+        native = watchDesktop(endpoint, ws, width, height, changed, fallback);
         return;
       }
       if (type === Message.Drawn) {

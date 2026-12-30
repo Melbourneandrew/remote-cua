@@ -16,7 +16,7 @@
       font: 14px system-ui;
       display: flex;
       height: 100dvh;
-      flex-direction: column;
+      flex-direction: row;
     }
     main {
       position: relative;
@@ -196,7 +196,24 @@
         transition: none;
       }
     }
+    #viewer { flex:1; min-width:0; display:flex; flex-direction:column }
+    form, form.active, #heard { max-width:100% }
+    footer { grid-template-columns:minmax(0,1fr) }
+    aside { order:-1;width:clamp(184px,22vw,232px);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
+    aside header,#list>div {display:flex;align-items:center;gap:3px}
+    aside button {background:none;display:flex;gap:10px;justify-content:flex-start;flex:1;min-width:0;width:auto;height:34px;padding:0 10px;font:inherit;color:#ccc;border-radius:8px;text-align:left}
+    aside button:hover {background:#232324}
+    aside button[aria-current] {background:#2e2e30;color:#fff}
+    aside svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round}
+    #toggle, #list button+button {flex:none;justify-content:center;width:32px;padding:0;color:#aaa}
+    #list button+button {font-size:18px}
+    aside h2 {font-size:13px;color:#999;font-weight:450;margin:22px 10px 6px}
+    #problem {font-size:12px;padding:8px;color:#bbb}
+    .collapsed aside {width:48px}
+    .collapsed aside :is(#new,h2,#list,#problem){display:none}
+    @media(max-width:600px){body:not(.collapsed) aside{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 30px #0006}}
   </style>
+  <div id="viewer">
   <main tabindex="0" aria-label="Remote desktop">
     <img hidden alt="Remote revenue report" /><canvas hidden aria-label="Remote revenue report"></canvas>
     <div id="pointer" hidden>
@@ -240,5 +257,13 @@
       </button>
     </form>
   </footer>
+  </div>
+  <aside hidden aria-label="Desktop switcher">
+    <header>
+      <button id="new" disabled><svg viewBox="0 0 16 16"><path d="M2 8h12M8 2v12"/></svg><span>New desktop</span></button>
+      <button id="toggle" aria-label="Toggle sidebar"><svg viewBox="0 0 18 18"><rect x="1.5" y="2" width="15" height="14" rx="2"/><path d="M7 2v14"/></svg></button>
+    </header>
+    <h2>Pinned</h2><nav id="list"></nav><div id="problem" role="status"></div>
+  </aside>
   <script type="module" src="/viewer.js"></script>
 </html>

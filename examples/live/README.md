@@ -9,6 +9,10 @@ pnpm install --frozen-lockfile
 
 Open http://127.0.0.1:8744 in one tab. The fixture is an isolated Linux app with synthetic data. Select a period, scroll the account list, or focus the filter field and enter “Type Acme” then “Press Enter” in the command bar. Stop with Escape. Microphone capture pauses after ten minutes. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
 
+**New desktop** starts another local Docker container. The sidebar supports four desktops including the pinned report. Switching reconnects the viewer and stops microphone capture and pending commands in this tab. Each desktop keeps its own app state. To discard an extra desktop, switch away and use its × button. Stopping the host releases the containers it started. Vercel mode uses one lease and disables creation.
+
+To run without the launcher after building the image, use `pnpm --filter @remote-cua/live exec tsx host.ts --local`. The image defaults to `remote-cua-eval` and can be set with `LIVE_IMAGE`.
+
 Optionally export AI_GATEWAY_API_KEY in the host shell for Grok STT and Inkling 2 Small. With CEREBRAS_API_KEY, vision uses Cerebras directly. These services may charge for requests. Only enable voice for synthetic tasks. The microphone streams until stopped or disconnected. Visual commands send the current screen to the vision provider. Do not forward the ports or attach this development host to a real account.
 
 With the browser disconnected, run `cd examples/live && pnpm exec tsx check.ts` on a fresh fixture. The optional --voice flag uses macOS say and FFmpeg with real provider calls. The host checks browser origins and allows one local session. It lacks production login, policy enforcement and multi-user isolation.

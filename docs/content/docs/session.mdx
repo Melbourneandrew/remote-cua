@@ -7,7 +7,11 @@ description: Your application controls who can see a desktop, issue commands and
 
 ## Trusted host
 
-One controller outside the guest owns relay input. The local example accepts one browser from its own loopback origin and pauses microphone capture after ten minutes. The Docker viewer stays connected. Deployments need user authentication, membership checks, spending limits and an independent authorization policy.
+One controller outside the guest owns relay input. The local example accepts one browser per desktop from its own loopback origin and pauses microphone capture after ten minutes. The Docker viewer stays connected. Deployments need user authentication, membership checks, spending limits and an independent authorization policy.
+
+## Switch desktops
+
+**New desktop** starts a separate Docker container, up to four including the pinned report. Switching disconnects the current viewer and stops its microphone and pending commands. The desktop keeps running. Switch away before removing a desktop. The Vercel example uses a single sandbox.
 
 ## Reuse compute
 
