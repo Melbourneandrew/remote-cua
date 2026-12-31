@@ -15,6 +15,23 @@ The Vercel desktop image expects a binary authentication message immediately aft
 
 Voice commands go directly to the controller. The relay microphone channel is for audio intended for applications in the guest and requires input ownership. The viewer never receives the relay token.
 
+## Display settings
+
+Open **Display** in the web sidebar. **Fit to window** keeps the whole desktop visible. **Actual size** maps one desktop pixel to one physical screen pixel. A 1600 × 1200 desktop takes up 800 × 600 CSS pixels on a 2× display. Use the scrollbars to reach the edges on smaller screens. **Sharp pixels** switches on pixelated scaling, which can help with pixel art. Leave it off for smooth text. The browser remembers these preferences across desktops.
+
+The [Screen Relay viewer](https://github.com/vercel-labs/screen-relay/blob/f2c87b96226d5393bf6a0cde3396f23679c4185c/viewer/main.ts#L2248-L2289) uses the same defaults. Scaling happens locally and leaves the model screenshot and guest resolution unchanged.
+
+```ts
+import { displayStyle, DisplayScale } from "@remote-cua/browser"
+
+Object.assign(surface.style, displayStyle(width, height, {
+  scale: DisplayScale.Actual,
+  sharpPixels: false,
+}))
+```
+
+Center the surface inside a scrollable viewer. Place the cursor and the full-size canvas or image inside that surface and apply `object-fit: contain` to the media. Pass the surface to `bindCursor` and reapply the style when the display pixel ratio changes.
+
 ## Turn detection
 
 The speech-to-text provider decides when to finalize speech. The demo uses [Grok STT through Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/speech-to-text). The server treats each nonempty `transcript-final` as one command. Partial transcripts never trigger actions. There is no local silence timer or LiveKit dependency.

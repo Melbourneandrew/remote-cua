@@ -94,3 +94,31 @@ export function bindCursor(
 enum Key {
   Escape = "Escape",
 }
+
+/** Fit the entire desktop into the viewer or map one remote pixel to one physical display pixel. */
+export enum DisplayScale {
+  Fit = "fit",
+  Actual = "actual",
+}
+
+/** CSS for a centered desktop surface containing a full-size image or canvas with object-fit: contain. Defaults to Fit with normal smoothing. For Actual, allow the parent to scroll and reapply when devicePixelRatio changes. Pass the same surface to bindCursor. */
+export function displayStyle(
+  width: number,
+  height: number,
+  {
+    scale = DisplayScale.Fit,
+    sharpPixels = false,
+    pixelRatio = globalThis.devicePixelRatio || 1,
+  } = {},
+) {
+  if (![width, height, pixelRatio].every((n) => Number.isFinite(n) && n > 0))
+    throw new RangeError(
+      "Expected positive desktop dimensions and pixel ratio",
+    );
+  const actual = scale === DisplayScale.Actual;
+  return {
+    width: actual ? width / pixelRatio + "px" : "100%",
+    height: actual ? height / pixelRatio + "px" : "100%",
+    imageRendering: sharpPixels ? "pixelated" : "auto",
+  };
+}

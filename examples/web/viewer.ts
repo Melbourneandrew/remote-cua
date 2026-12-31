@@ -2,7 +2,12 @@ import { fetchDirectory } from "./login.js";
 import { sidebar, desktopSwitcher } from "./sidebar.js";
 import { playback } from "./playback.js";
 import { meter } from "./meter.js";
-import { bindCursor, InterruptCause } from "@remote-cua/browser";
+import {
+  bindCursor,
+  InterruptCause,
+  displayStyle,
+  DisplayScale,
+} from "@remote-cua/browser";
 import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
   img = document.querySelector("img")!,
@@ -13,6 +18,39 @@ const surface = document.querySelector("main")!,
 const heard = document.getElementById("heard")!,
   form = document.querySelector<HTMLFormElement>("#viewer form")!;
 const waveform = meter(document.getElementById("bars")!);
+const actual = document.querySelector<HTMLInputElement>("#actual")!;
+const sharp = document.querySelector<HTMLInputElement>("#sharp")!;
+actual.checked = localStorage.getItem("desktop.scale") === DisplayScale.Actual;
+document.querySelector<HTMLInputElement>("#fit")!.checked = !actual.checked;
+sharp.checked = localStorage.getItem("desktop.sharp") === "true";
+let dimensions: { width: number; height: number } | undefined;
+function renderDisplay() {
+  if (!dimensions) return;
+  Object.assign(
+    surface.style,
+    displayStyle(dimensions.width, dimensions.height, {
+      scale: actual.checked ? DisplayScale.Actual : DisplayScale.Fit,
+      sharpPixels: sharp.checked,
+    }),
+  );
+}
+document.getElementById("display")!.onchange = () => {
+  localStorage.setItem(
+    "desktop.scale",
+    actual.checked ? DisplayScale.Actual : DisplayScale.Fit,
+  );
+  localStorage.setItem("desktop.sharp", String(sharp.checked));
+  renderDisplay();
+};
+function watchDensity() {
+  renderDisplay();
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+    "change",
+    watchDensity,
+    { once: true },
+  );
+}
+watchDensity();
 const desktops = desktopSwitcher(connect);
 window.addEventListener("pagehide", () => void desktops.close());
 await sidebar(desktops, fetchDirectory).catch(() => {
@@ -112,6 +150,8 @@ function connect(desktopId: number) {
       case Message.Ready:
         width = data.width;
         height = data.height;
+        dimensions = { width, height };
+        renderDisplay();
         cursor = bindCursor(
           surface,
           document.getElementById("pointer")!,
@@ -184,6 +224,8 @@ function connect(desktopId: number) {
     surface.onpointerdown = surface.onpointerup = surface.onwheel = null;
     surface.onkeydown = surface.onpaste = null;
     button.onclick = form.onsubmit = null;
+    dimensions = undefined;
+    surface.removeAttribute("style");
     img.onload = null;
     canvas.hidden = img.hidden = true;
     img.removeAttribute("src");
@@ -276,7 +318,7 @@ function connect(desktopId: number) {
   let down: ReturnType<typeof point>;
   surface.onpointerdown = (e) => {
     if (!ready) return;
-    surface.focus();
+    surface.focus({ preventScroll: true });
     down = point(e);
     surface.setPointerCapture(e.pointerId);
   };
@@ -293,7 +335,8 @@ function connect(desktopId: number) {
   surface.onwheel = (e) => {
     if (!ready) return;
     const p = point(e);
-    if (p && e.deltaY) {
+    if (p && e.deltaY && !e.shiftKey) {
+      e.preventDefault();
       cursor?.resume(epoch);
       cursor?.stop(InterruptCause.Manual);
       send(Message.Manual, { ...p, steps: e.deltaY });
