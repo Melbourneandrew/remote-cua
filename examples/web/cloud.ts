@@ -72,7 +72,7 @@ export async function connectCloud(name: string): Promise<Endpoint> {
       "sudo cp /tmp/web/panel.xml /etc/xdg/xfce4/panel/default.xml",
     ]);
     await run("env", [
-      "SCREEN_RELAY_RESOLUTION=1280x960",
+      "SCREEN_RELAY_RESOLUTION=1600x1200",
       "GTK_THEME=Adwaita:dark",
       "screen-relay",
       "up",
@@ -95,6 +95,7 @@ export async function connectCloud(name: string): Promise<Endpoint> {
       env: {
         DISPLAY: display,
         BROWSER_BIN: "google-chrome",
+        BROWSER_SCALE: "1.5",
         GTK_THEME: "Adwaita:dark",
       },
       detached: true,
@@ -106,6 +107,7 @@ export async function connectCloud(name: string): Promise<Endpoint> {
   }
   return {
     url,
+    binaryAuth: true,
     token: parseToken(await run("screen-relay", ["status", "--show-token"])),
   };
 }

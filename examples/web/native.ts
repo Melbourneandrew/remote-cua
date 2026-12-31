@@ -1,6 +1,27 @@
 import WebSocket from "ws";
-import { encodeAck, parseMessage, socketTarget } from "screen-relay/protocol";
+import {
+  HEADER_SIZE,
+  MAGIC,
+  VERSION,
+  encodeAck,
+  parseMessage,
+  socketTarget,
+} from "screen-relay/protocol";
 import type { Endpoint } from "./provider.js";
+
+// The Vercel image speaks the newer NSL1 protocol. The npm 0.2.0
+// engine used by Docker still authenticates via the subprotocol.
+// https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md
+export function authenticationFrame(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw Error("Invalid relay token");
+  const message = Buffer.alloc(HEADER_SIZE + 32);
+  message.writeUInt32BE(MAGIC);
+  message[4] = VERSION;
+  message[5] = 12;
+  message.writeUInt32BE(32, 16);
+  message.write(token, HEADER_SIZE, "hex");
+  return message;
+}
 
 // The browser never receives the relay credential or arbitrary relay messages.
 export function watchDesktop(
@@ -14,8 +35,11 @@ export function watchDesktop(
   const target = socketTarget(
     new URL(endpoint.url),
     "/stream?view=1",
-    endpoint.token,
+    endpoint.binaryAuth ? undefined : endpoint.token,
   );
+  const auth = endpoint.binaryAuth
+    ? authenticationFrame(endpoint.token)
+    : undefined;
   const socket = new WebSocket(target.url, target.protocols, {
     perMessageDeflate: false,
     handshakeTimeout: 4000,
@@ -38,6 +62,7 @@ export function watchDesktop(
     fallback();
   }
   timer = setTimeout(fail, 4000);
+  if (auth) socket.once("open", () => socket.send(auth));
   socket.on("error", fail);
   socket.on("close", fail);
   socket.on("message", (data, binary) => {

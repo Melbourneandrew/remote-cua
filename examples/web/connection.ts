@@ -69,6 +69,7 @@ export async function start(
   function fallback() {
     native?.close();
     native = undefined;
+    console.warn("Desktop video switched to JPEG");
     send(Message.Fallback);
   }
 

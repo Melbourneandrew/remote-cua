@@ -11,6 +11,8 @@ description: Video for the viewer and frames for inference follow separate paths
 
 The host opens a view-only [screen-relay stream](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) and forwards H.264 over the existing browser WebSocket. The browser decodes with WebCodecs, draws to a canvas and acknowledges frames in order. JPEG polling resumes if the stream or decoder fails. WebRTC is optional and unused.
 
+The Vercel desktop image expects a binary authentication message immediately after the WebSocket opens. The Docker image built from screen-relay 0.2.0 uses the older subprotocol handshake. When changing images, verify that the host logs `H.264 first frame drawn` and that later clicks still report `H264`. A working screenshot alone does not confirm that video is streaming.
+
 Voice commands go directly to the controller. The relay microphone channel is for audio intended for applications in the guest and requires input ownership. The viewer never receives the relay token.
 
 ## Turn detection
