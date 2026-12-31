@@ -80,19 +80,15 @@ export async function start(
   });
 
   let running = false;
-  let question: string | undefined;
   const session = openDesktopSession({
     ...desktopLogging(id, width, height),
     redirectOnCommand: true,
     policy: {
       instructions:
-        "The latest instruction takes priority. When switching tabs, keep facts needed for the task in the click tool’s optional text field. Follow relevant links and open forms when needed. Leave final submissions and personal decisions to the user. Do not send messages, make payments, change accounts, destroy data or use a shell.",
+        "The latest instruction takes priority. When switching tabs, keep facts needed for the task in the click tool’s optional text field. Follow relevant links and open forms when needed. Leave final submissions and personal decisions to the user. If you need the user to continue, use abstain. Do not send messages, make payments, change accounts, destroy data or use a shell.",
     },
     frames,
     speech: gateway?.speech,
-    onQuestion(text) {
-      question = text;
-    },
     onRunningChange(value) {
       running = value;
       send(Message.Running, value);
@@ -106,7 +102,6 @@ export async function start(
       if (!running) status("Listening");
     },
     onCommand(text) {
-      question = undefined;
       send(Message.Heard, text);
       status("Working…");
     },
@@ -188,13 +183,9 @@ export async function start(
       [Delivery.Busy]: "Command skipped because another command was active.",
       [Delivery.NoVision]:
         "Agent commands need a model key. You can still use the mouse and keyboard.",
-      [Delivery.NoTarget]: question ?? "How would you like me to continue?",
+      [Delivery.NoTarget]: "Paused for your input",
     };
-    if (!signal?.aborted)
-      send(
-        outcome === Delivery.NoTarget ? Message.Question : Message.Status,
-        messages[outcome],
-      );
+    if (!signal?.aborted) status(messages[outcome]);
   }
   function reportError(error: unknown) {
     console.warn(

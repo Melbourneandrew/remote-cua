@@ -133,10 +133,9 @@ export function controller(
             record("No input sent. Invalid act arguments. " + proposal.error);
           } else if (!proposal.actions.length) {
             record(
-              proposal.done ? "Completed." : "Paused for user input.",
+              proposal.done ? "Completed." : "Stopped without further input.",
               true,
             );
-            if (proposal.question) execution.onQuestion?.(proposal.question);
             return proposal.done ? Delivery.Completed : Delivery.NoTarget;
           } else {
             if (policy?.allow && policy.allow(proposal.actions) !== true) {

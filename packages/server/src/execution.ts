@@ -11,8 +11,6 @@ export interface ApplicationPolicy {
 
 /** Configure host policy, logging and an optional per-command planning limit. Omit `maxSteps` for unlimited steps. */
 export interface ExecutionOptions extends LoggingOptions {
-  /** Display the model's clarification question while awaiting the next command. */
-  onQuestion?(question: string): void;
   policy?: ApplicationPolicy;
   /** Planning attempts per command. Omit for unlimited. */
   maxSteps?: number;

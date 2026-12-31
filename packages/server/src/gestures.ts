@@ -33,7 +33,7 @@ const definitions: Record<Gesture, string> = {
   [Gesture.Done]:
     "Use only when the latest screenshot confirms the full goal. Finding a link or reaching an intermediate page is insufficient.",
   [Gesture.Abstain]:
-    "When you need a choice, permission or missing information, pause and put one specific question for the user in text. Include helpful visible options. The user can answer in the next command.",
+    "Stop when progress requires user input, permission or a personal decision.",
 };
 export const tools =
   "Perform one gesture. Each executed gesture returns a fresh screenshot automatically. Use only the arguments needed. For pointer actions supply x,y at the center of the visible target. Coordinates run from 0 to 1000 on each axis, top left to bottom right.\n" +
@@ -48,7 +48,7 @@ export const proposal = z.strictObject({
   text: z
     .string()
     .describe(
-      "Question for abstain, text to enter or key to press. For clicks, optional context to retain across screens, never typed.",
+      "Text to enter or key to press. For clicks, optional context to retain across screens, never typed.",
     )
     .optional(),
   endX: axis.describe("Drag destination x.").optional(),
