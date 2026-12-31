@@ -37,26 +37,27 @@ const dependencies = {
   zod: gateway.zod,
 };
 let snapshot = null;
-if (
+if (process.env.DESKTOP_SNAPSHOT) {
+  const { Snapshot } = await import("@vercel/sandbox");
+  const id = process.env.DESKTOP_SNAPSHOT;
+  const image = await Snapshot.get({ snapshotId: id });
+  snapshot = {
+    id,
+    refreshAfter: image.expiresAt?.getTime() ?? Number.MAX_SAFE_INTEGER,
+  };
+} else if (
   process.env.VERCEL_ENV === "production" &&
-  (process.env.DEMO_PASSWORD || process.env.REMOTE_CUA_VERCEL_AUTH === "1") &&
-  !process.env.DESKTOP_SNAPSHOT
+  (process.env.DEMO_PASSWORD || process.env.REMOTE_CUA_VERCEL_AUTH === "1")
 ) {
   console.log("Preparing the shared Chrome image");
-  try {
-    const id = execFileSync(process.execPath, ["prepare-snapshot.mjs"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 260000,
-    }).trim();
-    if (!/^snap_[a-zA-Z0-9_-]+$/.test(id)) throw Error("Snapshot ID missing");
-    snapshot = { id, refreshAfter: Date.now() + 6 * 86400000 };
-    console.log("Chrome image ready");
-  } catch {
-    console.warn(
-      "Image preparation unavailable. Chrome will install on desktop startup.",
-    );
-  }
+  const id = execFileSync(process.execPath, ["prepare-snapshot.mjs"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 260000,
+  }).trim();
+  if (!/^snap_[a-zA-Z0-9_-]+$/.test(id)) throw Error("Snapshot ID missing");
+  snapshot = { id, refreshAfter: Date.now() + 6 * 86400000 };
+  console.log("Chrome image ready");
 }
 await build({
   entryPoints: ["api/session.ts"],

@@ -43,22 +43,18 @@ export async function connectCloud(name: string): Promise<Endpoint> {
     machine = await acquire();
   }
   const url = machine.domain(8080);
-  const run = async (cmd: string, args: string[]) => {
+  const run = async (cmd: string, args: string[], stage = cmd) => {
     const result = await machine.runCommand({ cmd, args });
-    if (result.exitCode) throw Error("Desktop setup failed at " + cmd);
+    if (result.exitCode)
+      throw Error(
+        "Desktop setup failed at " + stage + " (exit " + result.exitCode + ")",
+      );
     return result.stdout();
   };
   if (
     (await machine.runCommand({ cmd: "test", args: ["-f", "/tmp/rc-ready"] }))
       .exitCode !== 0
   ) {
-    if (!snapshotId)
-      await run("sh", [
-        "-ec",
-        "command -v google-chrome || (\n" +
-          guestFile("install.sh").toString("utf8") +
-          "\n)",
-      ]);
     await machine.writeFiles(
       ["launch.sh", "report.html", "notes.html", "inbox.html", "panel.xml"].map(
         (file) => ({
@@ -67,30 +63,40 @@ export async function connectCloud(name: string): Promise<Endpoint> {
         }),
       ),
     );
-    await run("sh", [
-      "-ec",
-      "sudo cp /tmp/web/panel.xml /etc/xdg/xfce4/panel/default.xml",
-    ]);
-    await run("env", [
-      "SCREEN_RELAY_RESOLUTION=1600x1200",
-      "GTK_THEME=Adwaita:dark",
-      "screen-relay",
-      "up",
-      "-d",
-      "--bind",
-      "0.0.0.0",
-      "--public",
-      url,
-    ]);
+    // A refresh can arrive while the previous function is still installing
+    // Chrome. Serialize setup in the VM and reuse an already running relay.
+    await run(
+      "flock",
+      [
+        "-o",
+        "/tmp/rc-setup.lock",
+        "sh",
+        "-ec",
+        `command -v google-chrome >/dev/null || (
+${guestFile("install.sh").toString("utf8")}
+)
+if ! screen-relay status 2>/dev/null | grep -q '^State *ready'; then
+  sudo cp /tmp/web/panel.xml /etc/xdg/xfce4/panel/default.xml
+  SCREEN_RELAY_RESOLUTION=1600x1200 GTK_THEME=Adwaita:dark screen-relay up -d --bind 0.0.0.0 --public "$1"
+fi`,
+        "setup",
+        url,
+      ],
+      "browser and relay setup",
+    );
     const display = (await run("screen-relay", ["status"])).match(
       /^Display\s+(:\d+)/m,
     )?.[1];
     if (!display) throw Error("No X display");
     await machine.runCommand({
-      cmd: "sh",
+      cmd: "flock",
       args: [
+        "-n",
+        "-o",
+        "/tmp/rc-browser.lock",
+        "sh",
         "-ec",
-        'export XAUTHORITY="$HOME/.local/state/screen-relay/default/Xauthority"; exec sh /tmp/web/launch.sh',
+        'if test -f /tmp/rc-ready; then exit 0; fi; export XAUTHORITY="$HOME/.local/state/screen-relay/default/Xauthority"; exec sh /tmp/web/launch.sh',
       ],
       env: {
         DISPLAY: display,
@@ -100,10 +106,14 @@ export async function connectCloud(name: string): Promise<Endpoint> {
       },
       detached: true,
     });
-    await run("sh", [
-      "-ec",
-      "for i in 1 2 3 4 5 6 7 8; do if pgrep -x chrome >/dev/null && curl -fsS http://127.0.0.1:8081/report.html >/dev/null; then touch /tmp/rc-ready; exit 0; fi; sleep 1; done; exit 1",
-    ]);
+    await run(
+      "sh",
+      [
+        "-ec",
+        "for i in 1 2 3 4 5 6 7 8; do if pgrep -x chrome >/dev/null && curl -fsS http://127.0.0.1:8081/report.html >/dev/null; then touch /tmp/rc-ready; exit 0; fi; sleep 1; done; exit 1",
+      ],
+      "browser readiness",
+    );
   }
   return {
     url,

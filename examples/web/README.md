@@ -5,7 +5,7 @@
 
 Both buttons use the full workspace. Enter a long, unique `DEMO_PASSWORD` during setup. Open the resulting site and use that password to start the desktop. Use synthetic data. Anyone with the password can launch billable desktops and use your model credits. This demo is intended for a trusted presenter.
 
-- **Vercel** uses project OIDC for AI Gateway and Sandbox. Ensure both services have available quota. Production builds prepare a Chrome snapshot automatically. If preparation fails or the image ages out after six days, the first connection installs Chrome in the VM and can take over a minute. You can supply your own `DESKTOP_SNAPSHOT`.
+- **Vercel** uses project OIDC for AI Gateway and Sandbox. Ensure both services have available quota. Production builds prepare a Chrome snapshot automatically. A failed snapshot build stops the deployment so the previous production version stays live. When the image ages out after six days, the first connection installs Chrome in the VM and can take over a minute. You can supply your own `DESKTOP_SNAPSHOT`.
 - **Cloudflare** needs a Workers Paid account with Containers, Docker build support and a server-side `AI_GATEWAY_API_KEY`. The first image build may take several minutes. See [Cloudflare deployment](cloudflare/README.md).
 
 ## Run locally
