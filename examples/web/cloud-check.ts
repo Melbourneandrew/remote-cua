@@ -1,10 +1,10 @@
 import { createComputer } from "remote-cua";
-import { cloudDesktop } from "./provider.js";
+import { instrumentedFixture } from "./provider.js";
 import { openDesktop } from "./transport.js";
 import { ActionKind } from "@remote-cua/server";
 import { setTimeout as wait } from "node:timers/promises";
 async function check() {
-  const vm = await createComputer({ sandbox: cloudDesktop() });
+  const vm = await createComputer({ sandbox: instrumentedFixture() });
   try {
     const desktop = await openDesktop(vm.desktop, true);
     const caps = await desktop.capabilities();

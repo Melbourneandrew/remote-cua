@@ -13,9 +13,24 @@ The host opens a view-only [screen-relay stream](https://github.com/vercel-labs/
 
 Voice commands go directly to the controller. The relay microphone channel is for audio intended for applications in the guest and requires input ownership. The viewer never receives the relay token.
 
+## Turn detection
+
+The speech-to-text provider decides when to finalize speech. The demo uses [Grok STT through Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/speech-to-text). The server treats each nonempty `transcript-final` as one command. Partial transcripts never trigger actions. There is no local silence timer or LiveKit dependency.
+
+[Grok’s native stream](https://docs.grok.com/developers/model-capabilities/audio/speech-to-text) distinguishes a locked chunk (`is_final`) from a finished utterance (`speech_final`). The adapter requests Smart Turn at Grok’s balanced confidence threshold of 0.5. A pause of 3000 ms ends the utterance even if the model is uncertain. This timeout runs at the provider. The server relies on Gateway to map utterances to final events.
+
+```ts
+const { speech } = gatewaySession({
+  apiKey,
+  smartTurn: { threshold: 0.5, timeoutMs: 3000 },
+})
+```
+
+Both fields are optional. Use a threshold from 0 to 1 and a whole number of milliseconds from 1 to 5000. Set `smartTurn: false` to use Grok’s default silence detection.
+
 ## Model frames
 
-While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. When speech is finalized, the server sends the current screenshot with the command. After each gesture the model receives the result and an updated screenshot. Draw acknowledgements govern video delivery only.
+While listening, video arrivals trigger coalesced guest screenshots for the model. Only one capture runs at once. Identical JPEGs share a revision. When a queued command starts, the server sends the current screenshot with the command. After each gesture the model receives the result and an updated screenshot. Draw acknowledgements govern video delivery only.
 
 A blinking caret or animation no longer cancels a command. A target can move during inference, so a gesture can land in the wrong place. Manual interruption cancels pending input. The SDK retains no audio-to-frame history. The short audio queue used while transcription connects is independent of screen timing.
 

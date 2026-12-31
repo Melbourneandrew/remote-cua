@@ -61,6 +61,7 @@ test("structured desktop proposals honor the same provider pin", async (t) => {
     Provider.Cerebras,
   ]);
   assert.ok(bodies[0].includes("Switch to last month"));
+  assert.equal(JSON.parse(bodies[0]).tools[0].name, Wire.Act);
   assert.ok(bodies[0].includes(Buffer.from(screen.jpeg).toString("base64")));
 });
 

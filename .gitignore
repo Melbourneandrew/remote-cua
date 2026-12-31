@@ -21,3 +21,10 @@ out/
 examples/web/public/viewer.js
 examples/web/public/index.html
 examples/web/public/pcm.js
+
+# Generated from the SDK declaration graph
+docs/content/docs/api/
+
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

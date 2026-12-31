@@ -1,5 +1,6 @@
 {
   "name": "@remote-cua/server",
+  "description": "Run the agent loop, queue commands and deliver validated gestures to a desktop.",
   "private": true,
   "type": "module",
   "dependencies": {

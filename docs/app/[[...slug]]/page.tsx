@@ -11,7 +11,20 @@ type Props = { params: Promise<{ slug?: string[] }> };
 const sections = [
   { title: "Getting started", pages: ["", "setup"] },
   { title: "Architecture", pages: ["session", "perception", "control"] },
-  { title: "Reference", pages: ["packages", "deployment", "experiments"] },
+  {
+    title: "Reference",
+    pages: [
+      "packages",
+      "api",
+      ...source
+        .getPages()
+        .filter((p) => p.slugs[0] === "api" && p.slugs.length > 1)
+        .map((p) => p.slugs.join("/"))
+        .sort(),
+      "deployment",
+      "experiments",
+    ],
+  },
 ];
 
 export function generateStaticParams() {
@@ -44,7 +57,9 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const groups = sections.map((group) => ({
     title: group.title,
-    pages: group.pages.map((slug) => source.getPage(slug ? [slug] : [])!),
+    pages: group.pages.map((slug) =>
+      source.getPage(slug ? slug.split("/") : [])!,
+    ),
   }));
   const pages = groups.flatMap((group) => group.pages);
   const index = pages.findIndex((entry) => entry.url === page.url);
@@ -54,15 +69,18 @@ export default async function Page({ params }: Props) {
   const links = groups.map((group) => (
     <div className="group" key={group.title}>
       <strong>{group.title}</strong>
-      {group.pages.map((p) => (
-        <Link
-          key={p.url}
-          href={p.url}
-          aria-current={p.url === page.url ? "page" : undefined}
-        >
-          {p.data.title}
-        </Link>
-      ))}
+      {group.pages
+        .filter((p) => p.slugs.length < 2 || page.slugs[0] === "api")
+        .map((p) => (
+          <Link
+            key={p.url}
+            className={p.slugs.length > 1 ? "subpage" : undefined}
+            href={p.url}
+            aria-current={p.url === page.url ? "page" : undefined}
+          >
+            {p.data.title.replace("@remote-cua/", "")}
+          </Link>
+        ))}
     </div>
   ));
   return (
@@ -78,7 +96,10 @@ export default async function Page({ params }: Props) {
           {links}
         </details>
       </nav>
-      <article id="content">
+      <article
+        id="content"
+        className={page.slugs[0] === "api" ? "api" : undefined}
+      >
         <h1>{title}</h1>
         <p className="lead">{description} </p>
         <Body

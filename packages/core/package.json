@@ -1,5 +1,6 @@
 {
   "name": "remote-cua",
+  "description": "Acquire a computer, adapt a sandbox provider and exchange screen, audio and action data.",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts"

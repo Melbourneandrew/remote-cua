@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  controller,
-  ActionKind,
-  Delivery,
-  FrameSource,
-  Key,
-  resolveCommand,
-} from "../src/index.js";
+import { ActionKind, Delivery, FrameSource, Key } from "../src/index.js";
+import { controller } from "../src/control.js";
 import type { Action } from "../src/index.js";
 const at = { x: 0.25, y: 0.75 };
 const source = () => new FrameSource(async () => Uint8Array.of(1));
-test("coalesces captures, preserves stable revisions and refuses obsolete targets", async () => {
+test("coalesces captures and tracks changes to pixels", async () => {
   let n = 1,
     reads = 0;
   const frames = new FrameSource(async () => {
@@ -20,20 +14,28 @@ test("coalesces captures, preserves stable revisions and refuses obsolete target
   });
   await Promise.all([frames.read(), frames.read()]);
   assert.equal(reads, 1);
-  const host = controller(frames, async () => assert.fail(), {
-    async predict() {
-      n++;
-      return at;
-    },
-  });
-  assert.equal(await host.run("Click Date filter", 1), Delivery.Changed);
-  assert.equal(await host.run("Press enter", 1), Delivery.Changed);
+  assert.equal((await frames.read()).frameId, 1);
+  n++;
+  assert.equal((await frames.read()).frameId, 2);
+});
+test("commands never execute without a model, even for typing or scrolling", async () => {
+  const host = controller(
+    new FrameSource(async () => assert.fail()),
+    async () => assert.fail(),
+  );
+  for (const text of [
+    "Type Acme",
+    "Press Enter",
+    "Scroll down",
+    "Click Search",
+  ])
+    assert.equal(await host.run(text), Delivery.NoVision);
 });
 test("stop invalidates late predictions and blocks concurrent actions", async () => {
   let finish!: (p: typeof at) => void;
   const predicted = new Promise<typeof at>((resolve) => (finish = resolve));
   const host = controller(source(), async () => assert.fail(), {
-    predict: () => predicted,
+    propose: () => predicted,
   });
   const run = host.run("Click Date filter");
   await new Promise((r) => setImmediate(r));
@@ -42,101 +44,6 @@ test("stop invalidates late predictions and blocks concurrent actions", async ()
   finish(at);
   assert.equal(await run, Delivery.Stopped);
 });
-test("only explicit commands can request an action", async () => {
-  const actions: Action[] = [];
-  const host = controller(
-    source(),
-    async (a) => {
-      actions.push(a);
-    },
-    {
-      async predict() {
-        return at;
-      },
-    },
-  );
-  for (const s of [
-    "Move to region",
-    "Double click region",
-    "Scroll down",
-    "Press Enter",
-    "Type Acme",
-    "Drag handle to end",
-    "Click filter",
-  ])
-    assert.equal(await host.run(s), Delivery.Applied);
-  assert.deepEqual(
-    actions.map((a) => a.kind),
-    [
-      ActionKind.Move,
-      ActionKind.DoubleClick,
-      ActionKind.Scroll,
-      ActionKind.Key,
-      ActionKind.Type,
-      ActionKind.Drag,
-      ActionKind.Click,
-    ],
-  );
-  assert.deepEqual(actions[3], { kind: ActionKind.Key, key: Key.Enter });
-  for (const s of ["Do not click", "Press ctrl+q", "Type x\ny", "Run a shell"])
-    assert.equal(await host.run(s), Delivery.Rejected);
-});
-test("drag requires two valid predictions on the same frame", async () => {
-  const screen = await source().read();
-  let i = 0;
-  const result = await resolveCommand(
-    "Drag handle to end",
-    screen,
-    new AbortController().signal,
-    {
-      async predict(_, s) {
-        assert.equal(s, screen);
-        return ++i === 1 ? at : { x: 2, y: 1 };
-      },
-    },
-  );
-  assert.equal(i, 2);
-  assert.equal(result, null);
-});
-test("voice phrasing resolves to the same action and reports distinct failures", async () => {
-  const frames = source();
-  const screen = await frames.read();
-  const seen: string[] = [];
-  const p = {
-    async predict(s: string) {
-      seen.push(s);
-      return at;
-    },
-  };
-  for (const text of [
-    "Can you please click on the date filter?",
-    "Open the date filter, please.",
-    "Okay, select the date filter!",
-  ]) {
-    assert.deepEqual(
-      await resolveCommand(text, screen, new AbortController().signal, p),
-      { kind: ActionKind.Click, at },
-    );
-  }
-  assert.deepEqual(seen, Array(3).fill("Click the date filter."));
-  const noVision = controller(frames, async () => assert.fail());
-  assert.equal(await noVision.run("Click date filter"), Delivery.NoVision);
-  const missing = controller(frames, async () => assert.fail(), {
-    async predict() {
-      return null;
-    },
-  });
-  assert.equal(await missing.run("Click absent"), Delivery.NoTarget);
-  assert.equal(
-    await missing.run("Could you not click that?"),
-    Delivery.Rejected,
-  );
-  assert.equal(
-    await missing.run("Click date filter then click last week"),
-    Delivery.Rejected,
-  );
-});
-
 enum Tool {
   Done = "done",
   Fill = "fill",
@@ -380,4 +287,56 @@ test("native tool errors go back to the model without dispatching invalid input"
   );
   assert.equal(await host.run("Select"), Delivery.Completed);
   assert.deepEqual(sent, [{ kind: ActionKind.Click, at }]);
+});
+
+test("session logs correlate actions without exposing content unless enabled", async () => {
+  for (const logContent of [false, true]) {
+    const events: Record<string, unknown>[] = [];
+    const host = controller(
+      source(),
+      async () => {},
+      {
+        propose: async ({ newCommand }) =>
+          newCommand
+            ? { action: Tool.Fill, x: 400, y: 300, text: "sensitive text" }
+            : { action: Tool.Done },
+      },
+      {
+        logContent,
+        logger: {
+          info(fields, message) {
+            events.push({ message, ...fields });
+          },
+        },
+      },
+    );
+    assert.equal(await host.run("sensitive request"), Delivery.Completed);
+    const trace = JSON.stringify(events);
+    for (const marker of [
+      "sensitive request",
+      "sensitive text",
+      "jpeg",
+      "Operate the desktop silently",
+      "Input sent.",
+    ])
+      assert.equal(trace.includes(marker), logContent, marker);
+    assert(events.every((e) => e.commandId === 1));
+    assert(events.some((e) => e.step === 1 && e.gesture === Tool.Fill));
+    assert(events.some((e) => e.step === 2 && e.terminal));
+  }
+});
+test("a failing logger cannot prevent a command", async () => {
+  const host = controller(
+    source(),
+    async () => {},
+    { propose: async () => ({ action: Tool.Done }) },
+    {
+      logger: {
+        info() {
+          throw Error("sink unavailable");
+        },
+      },
+    },
+  );
+  assert.equal(await host.run("test"), Delivery.Completed);
 });

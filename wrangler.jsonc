@@ -1,0 +1,41 @@
+{
+  "name": "remote-cua-web",
+  "main": "examples/web/cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "cd examples/web && pnpm run build && node cloudflare/build.mjs",
+  },
+  "assets": { "directory": "examples/web/public" },
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "Controller",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "examples/web/cloudflare/Controller.Dockerfile",
+          "build_context": "examples/web/.output/controller",
+        },
+      },
+    },
+    {
+      "class_name": "Desktop",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "examples/web/cloudflare/Desktop.Dockerfile",
+          "build_context": "examples/web/desktop",
+        },
+      },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "CONTROLLER", "class_name": "Controller" },
+      { "name": "DESKTOP", "class_name": "Desktop" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Controller", "Desktop"] },
+  ],
+}

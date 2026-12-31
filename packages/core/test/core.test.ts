@@ -1,21 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Control, createComputer, project } from "../src/index.js";
+import { createComputer } from "../src/index.js";
 
-test("old producer cannot regain control after resume", () => {
-  const c = new Control();
-  const old = c.resume();
-  assert(c.allows(old));
-  c.interrupt();
-  assert(!c.allows(old));
-  assert(c.allows(c.resume()));
-  assert(!c.allows(old));
-});
-test("cursor respects letterbox and pillarbox", () => {
-  assert.deepEqual(project(0, 0, 1600, 900, 800, 800), { left: 0, top: 175 });
-  assert.deepEqual(project(1, 1, 900, 1600, 800, 800), { left: 625, top: 800 });
-  assert.throws(() => project(NaN, 0, 900, 1600, 800, 800));
-});
 test("close shares one release across callers", async () => {
   let releases = 0;
   const computer = await createComputer({
@@ -90,17 +76,4 @@ test("borrowed and provisioned desktops use the same API and different release p
   const fresh = await createComputer({ sandbox: adapter() });
   await fresh.close();
   assert.deepEqual([creates, disconnects, stops], [1, 2, 1]);
-});
-
-test("a queued click rechecks permission at delivery", async () => {
-  const control = new Control();
-  const producer = control.resume();
-  let delivered = 0;
-  const queued = Promise.resolve().then(() => {
-    if (control.allows(producer)) delivered++;
-  });
-  control.interrupt();
-  control.resume();
-  await queued;
-  assert.equal(delivered, 0);
 });

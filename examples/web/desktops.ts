@@ -112,9 +112,14 @@ export class Desktops {
   }
   async remove(id: number) {
     const lease = this.leases.get(id);
-    if (!lease || id === 1) return false;
-    await lease.close();
+    if (!lease || this.leases.size === 1) return false;
     this.leases.delete(id);
+    try {
+      await lease.close();
+    } catch (error) {
+      this.leases.set(id, lease);
+      throw error;
+    }
     return true;
   }
   async close() {

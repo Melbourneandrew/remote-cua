@@ -16,5 +16,4 @@ export enum Message {
   Interrupt,
   Keyboard,
   Running,
-  Retry,
 }

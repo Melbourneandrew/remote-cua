@@ -30,8 +30,10 @@ const definitions: Record<Gesture, string> = {
     "Empty the editable field at x,y without submitting. Leave text empty.",
   [Gesture.Submit]:
     "Replace the field at x,y with text and press Enter. For searches supply only the query.",
-  [Gesture.Done]: "The requested outcome is already visible. Send no input.",
-  [Gesture.Abstain]: "No permitted step can advance the goal. Send no input.",
+  [Gesture.Done]:
+    "Use only when the latest screenshot confirms the full goal. Finding a link or reaching an intermediate page is insufficient.",
+  [Gesture.Abstain]:
+    "Stop when progress requires user input, permission or a personal decision.",
 };
 export const tools =
   "Perform one gesture. Each executed gesture returns a fresh screenshot automatically. Use only the arguments needed. For pointer actions supply x,y at the center of the visible target. Coordinates run from 0 to 1000 on each axis, top left to bottom right.\n" +
@@ -43,7 +45,12 @@ export const proposal = z.strictObject({
   action: z.enum(Gesture),
   x: axis.describe("Horizontal position from left.").optional(),
   y: axis.describe("Vertical position from top.").optional(),
-  text: z.string().describe("Text to enter or key to press.").optional(),
+  text: z
+    .string()
+    .describe(
+      "Text to enter or key to press. For clicks, optional context to retain across screens, never typed.",
+    )
+    .optional(),
   endX: axis.describe("Drag destination x.").optional(),
   endY: axis.describe("Drag destination y.").optional(),
 });

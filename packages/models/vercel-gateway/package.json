@@ -1,5 +1,6 @@
 {
   "name": "@remote-cua/vercel-gateway",
+  "description": "Stream speech and request desktop actions through Vercel AI Gateway.",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

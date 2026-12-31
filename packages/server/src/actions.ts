@@ -1,4 +1,5 @@
 import type { Point } from "remote-cua";
+/** Identifies the physical gesture to deliver to the desktop. */
 export enum ActionKind {
   Click,
   DoubleClick,
@@ -8,6 +9,7 @@ export enum ActionKind {
   Type,
   Key,
 }
+/** Keyboard shortcuts and individual keys supported by the input dispatcher. Use a text action for ordinary typing. */
 export enum Key {
   Enter = "enter",
   Tab = "tab",
@@ -19,6 +21,7 @@ export enum Key {
   SelectAll = "ctrl+a",
   Escape = "escape",
 }
+/** One gesture ready for dispatch. Positions are normalized to the desktop. A drag includes both endpoints. */
 export type Action =
   | {
       kind: ActionKind.Click | ActionKind.DoubleClick | ActionKind.Move;
@@ -29,6 +32,7 @@ export type Action =
   | { kind: ActionKind.Type; text: string }
   | { kind: ActionKind.Key; key: Key };
 
+/** Detect ASCII control characters, including tabs, newlines and DEL, before sending text as literal input. */
 export function hasControlCharacters(text: string): boolean {
   for (const char of text) {
     const code = char.charCodeAt(0);

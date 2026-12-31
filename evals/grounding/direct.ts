@@ -1,6 +1,7 @@
+import { integerPointPrompt } from "../../packages/models/vercel-gateway/src/point-prompt.js";
 import { cerebras, ReasoningEffort, Model } from "@remote-cua/cerebras";
 import { fixture } from "./fixture.js";
-import { integerPointPrompt, VisionRoute } from "@remote-cua/vercel-gateway";
+import { VisionRoute } from "@remote-cua/vercel-gateway";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";

@@ -5,7 +5,7 @@ description: Pick a host for the viewer and keep the desktop controller in a tru
 
 ## Web
 
-The [web example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web) includes deploy buttons for Vercel and Cloudflare. These build the viewer assets only. Run `pnpm dev` locally for a complete session. A hosted viewer needs authenticated desktop and session routes on the same origin.
+The [web example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web) includes deploy buttons for Vercel and Cloudflare. Deploy from the repository root and choose a unique demo password. Both targets serve the viewer and authenticated desktop routes. Vercel uses Functions, Vercel Sandbox and project OIDC. Cloudflare uses a Worker with separate controller and desktop containers. It requires a Workers Paid plan with Containers and a Vercel AI Gateway key. Keep credentials outside the desktop. Anyone with the demo password can incur usage charges.
 
 ## Eve
 
@@ -13,4 +13,4 @@ The [Eve example](https://github.com/Melbourneandrew/remote-cua/tree/main/exampl
 
 ## Server
 
-Mount `createComputerHandler` on a POST route. Pass authorization and watch-grant callbacks. This Fetch-compatible handler can run on a Worker or in Next.js. Keep the Node relay controller separate. The examples do not provision a hosted controller.
+Mount `createComputerHandler` on a POST route. Pass authorization and watch-grant callbacks. This Fetch-compatible handler can run on a Worker or in Next.js. Keep the Node relay controller separate. The web example runs that controller in your hosting account.

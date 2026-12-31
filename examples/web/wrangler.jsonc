@@ -1,6 +1,0 @@
-{
-  "name": "remote-cua-web",
-  "compatibility_date": "2025-10-01",
-  "build": { "command": "pnpm run build" },
-  "assets": { "directory": "./public" },
-}

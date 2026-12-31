@@ -6,7 +6,7 @@ The [live example](../examples/web) runs a browser, a trusted Node host and a Li
 
 | Workspace package | Current role |
 | --- | --- |
-| `remote-cua` | Provider contracts, silent sessions, coordinates and compute leases |
+| `remote-cua` | Provider contracts, coordinates and compute leases |
 | `@remote-cua/browser` | DOM cursor projection, interruption and stale sample rejection |
 | `@remote-cua/server` | Live desktop sessions, audio ingestion, frame sampling, model action validation, dispatch and watch grants |
 | `@remote-cua/vercel-sandbox` | Owned and borrowed Vercel compute |
@@ -26,8 +26,8 @@ The directories `packages/sandboxes/` and `packages/models/` organize source. [n
 
 1. [screen-relay](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) separates viewing and input. The [host](../examples/web/native.ts) opens a view-only H.264 stream using the pinned SDK. The [viewer](../examples/web/playback.ts) uses WebCodecs and acknowledges drawn frames. No WebRTC is required. JPEG polling is the fallback.
 2. The controller receives voice directly. Relay microphone injection would send the user's speech into guest applications and compete for input ownership. The controller takes separate model screenshots on demand and on video activity during speech.
-3. On final transcription, the agent receives the current screenshot. Pixel changes alone never cancel a gesture. See [timing precedents and limits](content/docs/perception.mdx).
-4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. The core Duplex interface also accepts native asynchronous events without speech boundaries. Native Interaction is pending. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
+3. The speech provider handles endpointing. The SDK queues Gateway finals and typed goals by default. The web demo opts into immediate redirection on a new final instruction. Each goal gets a current screenshot when it starts. Pixel changes alone never cancel a gesture. See [timing precedents and limits](content/docs/perception.mdx).
+4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. The [experimental Duplex interface](../experiments/desktop/point-session.ts) also accepts native asynchronous events without speech boundaries. Native Interaction is pending. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
 
 ## Sequence for a spoken click
 
@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Input and interruption
 
-The live host sends the full final utterance or typed request and a screenshot to the configured model. Stop and manual interruption stay local. The old coordinate-only predictor and command grammar remain for benchmarks and keyless keyboard controls. They do not gate requests to the live model.
+The live host sends each final transcript or typed request and a screenshot to the configured model. Stop and manual interruption stay local. There is no command grammar. Without a model, the viewer supports direct mouse and keyboard input only. Coordinate benchmarks use a separate predictor.
 
 [LiveKit’s executor](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/fast.py#L49-L75) chooses gestures from a goal and the screen, including clicks, field entry and keys. Its [speech handler](https://github.com/livekit/skydive-demo/blob/66604b9368815777d742672fb73d488871bf5f52/sky/agent.py#L690-L725) also handles instant commands. [Freefall’s planner](https://github.com/walidboulanouar/freefall/blob/07f946267b24154658c5506bef07ae13e83a074e/src/freefall/brain/loop.py#L8866) separates model context from execution. We adapt those patterns to a pixel-only guest.
 

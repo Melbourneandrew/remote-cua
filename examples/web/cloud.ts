@@ -1,0 +1,107 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Sandbox } from "@vercel/sandbox";
+import type { Endpoint } from "./provider.js";
+import { parseToken } from "./provider.js";
+
+// Embed guest assets in the deployed function. tsx reads them directly for local development.
+declare const DESKTOP_IMAGE: { id: string; refreshAfter: number } | null;
+declare const GUEST_FILES: Record<string, string> | undefined;
+function guestFile(file: string) {
+  return typeof GUEST_FILES === "undefined"
+    ? readFileSync(join(process.cwd(), "desktop", file))
+    : Buffer.from(GUEST_FILES[file]!, "base64");
+}
+export function desktopName(session: string, id: number) {
+  return "rc-" + session + "-" + id;
+}
+
+export async function connectCloud(name: string): Promise<Endpoint> {
+  const snapshotId =
+    process.env.DESKTOP_SNAPSHOT ||
+    (typeof DESKTOP_IMAGE !== "undefined" &&
+    DESKTOP_IMAGE &&
+    Date.now() < DESKTOP_IMAGE.refreshAfter
+      ? DESKTOP_IMAGE.id
+      : undefined);
+
+  const machine = await Sandbox.getOrCreate({
+    name,
+    ...(snapshotId
+      ? { source: { type: "snapshot" as const, snapshotId } }
+      : { image: "vercel-labs/screen-relay/sandbox-desktop:latest" }),
+    ports: [8080],
+    persistent: false,
+    timeout: 600000,
+  });
+  const url = machine.domain(8080);
+  const run = async (cmd: string, args: string[]) => {
+    const result = await machine.runCommand({ cmd, args });
+    if (result.exitCode) throw Error("Desktop setup failed at " + cmd);
+    return result.stdout();
+  };
+  if (
+    (await machine.runCommand({ cmd: "test", args: ["-f", "/tmp/rc-ready"] }))
+      .exitCode !== 0
+  ) {
+    if (!snapshotId)
+      await run("sh", [
+        "-ec",
+        "command -v google-chrome || (\n" +
+          guestFile("install.sh").toString("utf8") +
+          "\n)",
+      ]);
+    await machine.writeFiles(
+      ["launch.sh", "report.html", "notes.html", "inbox.html", "panel.xml"].map(
+        (file) => ({
+          path: "/tmp/web/" + file,
+          content: guestFile(file),
+        }),
+      ),
+    );
+    await run("sh", [
+      "-ec",
+      "sudo cp /tmp/web/panel.xml /etc/xdg/xfce4/panel/default.xml",
+    ]);
+    await run("env", [
+      "SCREEN_RELAY_RESOLUTION=1280x960",
+      "GTK_THEME=Adwaita:dark",
+      "screen-relay",
+      "up",
+      "-d",
+      "--bind",
+      "0.0.0.0",
+      "--public",
+      url,
+    ]);
+    const display = (await run("screen-relay", ["status"])).match(
+      /^Display\s+(:\d+)/m,
+    )?.[1];
+    if (!display) throw Error("No X display");
+    await machine.runCommand({
+      cmd: "sh",
+      args: [
+        "-ec",
+        'export XAUTHORITY="$HOME/.local/state/screen-relay/default/Xauthority"; exec sh /tmp/web/launch.sh',
+      ],
+      env: {
+        DISPLAY: display,
+        BROWSER_BIN: "google-chrome",
+        GTK_THEME: "Adwaita:dark",
+      },
+      detached: true,
+    });
+    await run("sh", [
+      "-ec",
+      "for i in 1 2 3 4 5 6 7 8; do if pgrep -x chrome >/dev/null && curl -fsS http://127.0.0.1:8081/report.html >/dev/null; then touch /tmp/rc-ready; exit 0; fi; sleep 1; done; exit 1",
+    ]);
+  }
+  return {
+    url,
+    token: parseToken(await run("screen-relay", ["status", "--show-token"])),
+  };
+}
+export async function removeCloud(name: string) {
+  const vm = await Sandbox.get({ name });
+  await vm.delete();
+}

@@ -12,9 +12,10 @@ Keep the existing controller. It already owns input ordering, interruption and f
 
 [Cerebras counts images per request](https://inference-docs.cerebras.ai/capabilities/image-inputs). Inkling accepts images in user and tool messages. On shared inference, the published limits are two images on trial and ten on pay as you go. The entire request also has a 10 MiB payload limit. Check the organization's limits for overrides.
 
-The initial screenshot and nine tool screenshots fill a ten-image request. On the next step, omit the oldest image from the outgoing copy and keep the corresponding message text. A run can continue beyond ten steps. Keep each assistant response intact and pair its call ID with the matching tool result.
+The direct Cerebras adapter sends one screenshot per request. It goes with the user command on the first step and the latest tool result on subsequent steps. Earlier commands, assistant calls and receipts retain their order and call IDs. The Gateway adapter still allows up to ten images.
 
-[Prompt caching](https://inference-docs.cerebras.ai/capabilities/prompt-caching) depends on an exact shared prefix. Stable instructions and tool definitions help. Dropping an old image changes the prefix at that point, so cache reuse beyond it is uncertain.
+[Prompt caching](https://inference-docs.cerebras.ai/capabilities/prompt-caching) requires an exact shared prefix. Moving the screenshot to the end lets the text prefix grow between steps. The previous image and the text that followed it cannot be reused from that request. Short prefixes may yield no cache hits. Compare uncached input tokens per action as well as total input and latency.
+
 
 ## How close is this to Skydive?
 

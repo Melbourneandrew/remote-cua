@@ -9,7 +9,7 @@ Both the standalone web example and Factory can use the same server controller. 
 Use the optional [Gateway adapter](../packages/models/vercel-gateway/src/index.ts) from trusted server code. It streams 16 kHz mono PCM to Grok STT. Only final segments with a known frame can initiate a prediction. Inkling 2 Small receives the command and a JPEG. It can propose a normalized click or abstain. This is an experimental command path. See [Vercel precedents](vercel-precedents.md) for transport and billing constraints.
 
 ```ts
-import { openPointSession } from "remote-cua"
+import { openPointSession, SessionBackend } from "../experiments/desktop/point-session.js"
 import { gatewaySession } from "@remote-cua/vercel-gateway"
 
 const session = await openPointSession(gatewaySession({ apiKey }), signal)

@@ -1,5 +1,6 @@
 {
   "name": "@remote-cua/vercel-sandbox",
+  "description": "Create a Vercel Sandbox or borrow one that is already running.",
   "private": true,
   "type": "module",
   "dependencies": {

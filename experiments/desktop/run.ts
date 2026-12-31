@@ -1,9 +1,10 @@
+import { integerPointPrompt } from "../../packages/models/vercel-gateway/src/point-prompt.js";
 import { execFileSync as exec } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 import { createClient } from "screen-relay";
 import { InputKind } from "remote-cua";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
-import { gatewaySession, integerPointPrompt } from "@remote-cua/vercel-gateway";
+import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { writeFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";

@@ -1,7 +1,6 @@
 import type { DesktopModel, Screen } from "./index.js";
 
-// Project the append-only transcript onto one provider request. A new goal
-// owns its first image. Otherwise the image belongs to the last tool result.
+/** Build a provider request by calling `user` for each command and `result` for each tool receipt. The latest screenshot accompanies a new command or the preceding action result. Only the most recent `imageLimit` frames are eligible. Text history stays intact. */
 export function desktopMessages(
   {
     command,

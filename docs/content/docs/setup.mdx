@@ -5,7 +5,7 @@ description: Choose where speech and screenshots go. Keep credentials in the hos
 
 ## Speech
 
-Set `AI_GATEWAY_API_KEY` in the shell that launches the live example. [Grok STT through Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/speech-to-text) receives 16 kHz mono PCM from the microphone after you opt in.
+Copy `.env.example` to `.env.local` at the repository root and set `AI_GATEWAY_API_KEY`. Reload the local viewer after saving. The Vercel preview uses deployment OIDC by default. [Grok STT through Vercel AI Gateway](https://vercel.com/docs/ai-gateway/modalities/speech-to-text) receives 16 kHz mono PCM from the microphone after you opt in.
 
 ## Vision
 
@@ -15,4 +15,4 @@ Both paths can incur charges. Use your own provider limits. Never set browser-vi
 
 ## Native interaction
 
-The core Duplex contract accepts audio, frames and action receipts independently. A future Interaction adapter can use it without waiting for transcription. The live example currently uses transcription and vision.
+The experimental Duplex contract accepts audio, frames and action receipts independently. A future Interaction adapter can use it without waiting for transcription. The live example currently uses transcription and vision.

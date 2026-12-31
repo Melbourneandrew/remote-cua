@@ -24,6 +24,8 @@ test("the directory exposes only desktop IDs and keeps leases until removal or s
   assert.equal(await list.remove(2), true);
   assert.equal(list.get(2), undefined);
   assert.equal(await list.add(), 5);
+  assert.equal(await list.remove(1), true);
+  assert.deepEqual(list.list().ids, [3, 4, 5]);
   await list.close();
   assert.deepEqual(closed, [2, 1, 3, 4, 5]);
 });

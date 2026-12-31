@@ -2,16 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SessionBackend,
-  InputKind,
+  Control,
+  ReceiptKind,
   Outcome,
   OutputKind,
   openPointSession,
   type Input,
   type Output,
+} from "./point-session.js";
+import {
+  InputKind,
   type Screen,
   type Transcriber,
   type Predictor,
-} from "../src/index.js";
+} from "remote-cua";
 
 const frame: Screen = {
   kind: InputKind.Screen,
@@ -67,7 +71,7 @@ test("native model can propose after a frame alone, discards speech and receives
   for await (const e of session.proposals) {
     events.push(e);
     session.send({
-      kind: InputKind.Result,
+      kind: ReceiptKind.Result,
       callId: e.callId,
       outcome: Outcome.Applied,
     });
@@ -75,7 +79,7 @@ test("native model can propose after a frame alone, discards speech and receives
   assert.deepEqual(events, [click]);
   assert.deepEqual(received.slice(0, 2), [audio, frame]);
   assert.deepEqual(
-    received.flatMap((i) => (i.kind === InputKind.Result ? [i.outcome] : [])),
+    received.flatMap((i) => (i.kind === ReceiptKind.Result ? [i.outcome] : [])),
     [Outcome.Stale, Outcome.Stale, Outcome.Denied, Outcome.Applied],
   );
   await session.close();
@@ -136,4 +140,26 @@ test("takeover suppresses results even if provider ignores cancellation", async 
   session.send(frame);
   for await (const _ of session.proposals) assert.fail();
   await session.close();
+});
+
+test("old producer cannot regain control after resume", () => {
+  const c = new Control();
+  const old = c.resume();
+  assert(c.allows(old));
+  c.interrupt();
+  assert(!c.allows(old));
+  assert(c.allows(c.resume()));
+  assert(!c.allows(old));
+});
+test("a queued click rechecks permission at delivery", async () => {
+  const control = new Control();
+  const producer = control.resume();
+  let delivered = 0;
+  const queued = Promise.resolve().then(() => {
+    if (control.allows(producer)) delivered++;
+  });
+  control.interrupt();
+  control.resume();
+  await queued;
+  assert.equal(delivered, 0);
 });

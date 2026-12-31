@@ -1,3 +1,4 @@
+import { Key } from "@remote-cua/server";
 import WebSocket from "ws";
 import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync as exec } from "node:child_process";
@@ -22,6 +23,7 @@ const state = () =>
   );
 const send = (type: Message, data?: unknown) =>
   socket.send(JSON.stringify({ type, data }));
+let finished = false;
 let ready = false,
   status = "",
   frames = 0;
@@ -33,6 +35,7 @@ socket.on("message", (raw, binary) => {
   if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
   const msg = JSON.parse(raw.toString());
   if (msg.type === Message.Point) console.log(msg.data.x, msg.data.y);
+  if (msg.type === Message.Running) finished = !msg.data;
   if (msg.type === Message.Ready) {
     ready = true;
     console.log(msg.data);
@@ -50,9 +53,9 @@ async function until(fn: () => boolean) {
   throw Error("Timed out waiting for host");
 }
 async function next(data: unknown, manual = true) {
-  status = "";
+  finished = false;
   send(manual ? Message.Manual : Message.Command, data);
-  await until(() => status === "Input sent");
+  if (!manual) await until(() => finished);
   await delay(300);
 }
 try {
@@ -84,20 +87,21 @@ try {
     send(Message.Listen);
     await until(() => status === "Listening");
     const audio = Buffer.concat([pcm, Buffer.alloc(112000)]);
-    for (let i = 0; i < audio.length && status !== "Input sent"; i += 1600) {
+    for (let i = 0; i < audio.length && !finished; i += 1600) {
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => status === "Input sent");
+    await until(() => finished);
     send(Message.Stop);
     await delay(400);
   } else await next({ x: 0.86, y: 0.16 });
   await next({ x: 0.86, y: 0.32 });
   assert.equal(state().range, "Last month");
   await next({ x: 0.22, y: 0.35 });
-  await next("Press Ctrl+A", false);
-  await next("Type Acme", false);
-  await next("Press Enter", false);
+  send(Message.Keyboard, { key: Key.SelectAll });
+  send(Message.Keyboard, { text: "Acme" });
+  send(Message.Keyboard, { key: Key.Enter });
+  await until(() => state().submitted === "Acme");
   assert.equal(state().submitted, "Acme");
   if (process.argv.includes("--vision")) {
     await next("Move to Account 02", false);

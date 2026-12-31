@@ -1,5 +1,6 @@
 {
   "name": "@remote-cua/cerebras",
+  "description": "Request desktop actions directly from Cerebras using a server-side key.",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

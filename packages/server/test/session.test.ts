@@ -218,7 +218,7 @@ test("manual bursts interrupt inference without dropping gestures or reporting a
   });
   const first = session.command("scroll");
   await tick();
-  assert.equal(await session.command("second"), Delivery.Busy);
+  const second = session.command("second");
   const gestures = [1, 2, 3].map((steps) =>
     session.manual({ kind: ActionKind.Scroll, at: { x: 0.5, y: 0.5 }, steps }),
   );
@@ -226,6 +226,7 @@ test("manual bursts interrupt inference without dropping gestures or reporting a
     await Promise.all(gestures),
     Array(3).fill(Delivery.Applied),
   );
+  assert.equal(await second, Delivery.Stopped);
   assert.deepEqual(inputs, [1, 2, 3]);
   assert.deepEqual(events, [true, false]);
   pending.resolve();
@@ -268,10 +269,11 @@ test("late completion cannot clear a replacement command, including during deliv
   await tick();
   old.resolve();
   assert.equal(await first, Delivery.Stopped);
-  assert.equal(await session.command("duplicate"), Delivery.Busy);
+  const queued = session.command("queued");
   assert.deepEqual(events, [true, false, true]);
   checking.resolve();
   assert.equal(await next, Delivery.Completed);
+  assert.equal(await queued, Delivery.Completed);
   await assert.rejects(session.command(Command.Error), /provider failure/);
   assert.deepEqual(events, [true, false, true, false, true, false]);
   await session.close();
@@ -402,4 +404,147 @@ test("planner policies stay local to the application, with or without a step cap
     assert.equal(await session.command("Scroll"), Delivery.Completed);
     await session.close();
   }
+});
+
+test("voice and typed commands share FIFO order and see the current screen at execution", async () => {
+  const pending = gate();
+  const starts: string[] = [];
+  const running: boolean[] = [];
+  let pixels = 1;
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(pixels)),
+    dispatch: async () => assert.fail(),
+    onError: assert.fail,
+    onRunningChange(value) {
+      running.push(value);
+    },
+    speech: {
+      async open() {
+        return {
+          send() {},
+          async close() {},
+          commands: new ReadableStream({
+            start(out) {
+              out.enqueue({ text: "voice one", frameId: 1 });
+              out.enqueue({ text: "voice two", frameId: 1 });
+              out.close();
+            },
+          }),
+        };
+      },
+    },
+    model: {
+      async propose({ command, screen }) {
+        starts.push(command);
+        assert.equal(screen.jpeg[0], starts.length);
+        await pending.promise;
+        pixels++;
+        return { action: Tool.Done };
+      },
+    },
+  });
+  const first = session.command("typed");
+  await session.listen();
+  const last = session.command("last");
+  await tick();
+  assert.deepEqual(starts, ["typed"]);
+  pending.resolve();
+  assert.equal(await first, Delivery.Completed);
+  assert.equal(await last, Delivery.Completed);
+  assert.deepEqual(starts, ["typed", "voice one", "voice two", "last"]);
+  assert.deepEqual(running, [true, false]);
+  await session.close();
+});
+
+test("stop bypasses the queue and cancels waiting commands immediately", async () => {
+  const pending = gate();
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    dispatch: async () => assert.fail(),
+    onError: assert.fail,
+    model: {
+      async propose() {
+        await pending.promise;
+        return scroll;
+      },
+    },
+  });
+  const first = session.command("first");
+  await tick();
+  const waiting = session.command("second");
+  assert.equal(await session.command("stop"), Delivery.Stopped);
+  assert.equal(await waiting, Delivery.Stopped);
+  pending.resolve();
+  assert.equal(await first, Delivery.Stopped);
+  await session.close();
+});
+
+test("invalid manual input leaves the running command in control", async () => {
+  const started = gate();
+  const pending = gate();
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    dispatch: async () => assert.fail("invalid gesture reached dispatch"),
+    onError: assert.fail,
+    model: {
+      async propose() {
+        started.resolve();
+        await pending.promise;
+        return { action: Tool.Done };
+      },
+    },
+  });
+  const command = session.command("Check the screen");
+  await started.promise;
+  for (const text of ["", "a\nb", "\u007f"]) {
+    assert.equal(
+      await session.manual({ kind: ActionKind.Type, text }),
+      Delivery.Rejected,
+    );
+  }
+  assert.equal(
+    await session.manual({
+      kind: ActionKind.Drag,
+      at: { x: 0, y: 0 },
+      to: { x: 0.1, y: 1.1 },
+    }),
+    Delivery.Rejected,
+  );
+  pending.resolve();
+  assert.equal(await command, Delivery.Completed);
+  await session.close();
+});
+
+test("demo redirects immediately and ignores late inference from the interrupted goal", async () => {
+  const initial = "Copy the meeting details";
+  const started = gate(),
+    late = gate();
+  const gestures: ActionKind[] = [];
+  const session = openDesktopSession({
+    redirectOnCommand: true,
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    dispatch: async (a) => {
+      gestures.push(a.kind);
+    },
+    onError: assert.fail,
+    model: {
+      async propose({ command, signal }) {
+        if (command === initial) {
+          started.resolve();
+          await late.promise;
+          assert.ok(signal.aborted);
+          return scroll;
+        }
+        assert.match(command, /Copy the meeting details.*Just the room/s);
+        return { action: Tool.Done };
+      },
+    },
+  });
+  const first = session.command(initial);
+  await started.promise;
+  assert.equal(await session.command("Just the room"), Delivery.Completed);
+  late.resolve();
+  assert.equal(await first, Delivery.Stopped);
+  assert.deepEqual(gestures, []);
+  await session.close();
 });

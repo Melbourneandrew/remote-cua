@@ -1,19 +1,43 @@
 # Web example
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMelbourneandrew%2Fremote-cua&env=DEMO_PASSWORD&envDescription=Set%20a%20long%20random%20password%20to%20protect%20your%20billable%20desktop%20sessions)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Melbourneandrew/remote-cua)
+
+Both buttons use the full workspace. Enter a long, unique `DEMO_PASSWORD` during setup. Open the resulting site and use that password to start the desktop. Use synthetic data. Anyone with the password can launch billable desktops and use your model credits. This demo is intended for a trusted presenter.
+
+- **Vercel** uses project OIDC for AI Gateway and Sandbox. Ensure both services have available quota. Production builds prepare a Chrome snapshot automatically. If preparation fails or the image ages out after six days, the first connection installs Chrome in the VM and can take over a minute. You can supply your own `DESKTOP_SNAPSHOT`.
+- **Cloudflare** needs a Workers Paid account with Containers, Docker build support and a server-side `AI_GATEWAY_API_KEY`. The first image build may take several minutes. See [Cloudflare deployment](cloudflare/README.md).
+
+## Run locally
+
 Run from the repository root with Docker, Node 24 and pnpm 9.15.
 
 ```sh
 pnpm install --frozen-lockfile
+cp -n .env.example .env.local
+# Set AI_GATEWAY_API_KEY in .env.local for voice
 pnpm dev
 ```
 
-Open http://127.0.0.1:8741 in one tab. Chromium opens a sample report and review notes in two tabs on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes without cancelling a task already in progress. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
+Open http://127.0.0.1:8741 in one tab. Chromium opens Revenue report, Review notes and a sample Inbox on XFCE. Click inside the desktop to type directly. Open a new tab with **+**, paste a public URL into the address bar and press Enter. Stop with Escape. Microphone capture pauses after ten minutes without cancelling a task already in progress. Click the waveform to resume. Ctrl+C stops the launcher and removes its guest.
 
-**New desktop** starts another local Docker container. The sidebar supports four desktops including the pinned desktop. Switching reconnects the viewer and stops microphone capture and pending commands in this tab. Each desktop keeps its own app state. To discard an extra desktop, switch away and use its × button. Stopping the host releases the containers it started. Vercel mode uses one lease and disables creation.
+**New desktop** starts another local Docker container. The sidebar supports four desktops including the pinned desktop. Switching reconnects the viewer and stops microphone capture and pending commands in this tab. Each desktop keeps its own app state. To discard an extra desktop, switch away and use its × button. Stopping the host releases the containers it started. Vercel mode uses the same sidebar and starts a separate VM per desktop.
 
 To run without the launcher after building the image, use `pnpm --filter @remote-cua/web exec tsx host.ts --local`. The image defaults to `remote-cua-web` and can be set with `LIVE_IMAGE`.
 
-Optionally export AI_GATEWAY_API_KEY in the host shell for Grok STT and Inkling 2 Small. With CEREBRAS_API_KEY, vision uses Cerebras directly. These services may charge for requests. Only enable voice for synthetic tasks. The microphone streams until stopped or disconnected. Visual commands send the current screen to the vision provider. Do not forward the ports or attach this development host to a real account.
+The local host reads the repository root’s ignored `.env.local` on every connection. Save your key and reload the viewer to enable Grok STT and Inkling 2 Small. Shell variables take precedence. With CEREBRAS_API_KEY, vision uses Cerebras directly. These services may charge for requests. Only enable voice for synthetic tasks. The microphone streams until stopped or disconnected. Visual commands send the current screen to the vision provider. Do not forward the ports or attach this development host to a real account.
+
+## Try a correction
+
+Open the microphone and say “Open Maya’s email and put the meeting details in Review notes.” As the inbox opens, say “Actually, put only the room number in Review notes.” Check that the note contains only 204. No real mail account is involved.
+
+The speech provider handles turn detection. The viewer streams audio during actions. The SDK queues finalized instructions by default. The demo sets `redirectOnCommand: true` so a new final instruction cancels pending work and starts from the current screen. Gestures already delivered stay in effect. Changing desktops ends the current input session without reloading the page. See [turn detection](../../docs/content/docs/perception.mdx).
+
+## Inspect a session
+
+The example passes a Pino child logger to `openDesktopSession({ logger, ...options })`. The SDK accepts any logger with `info(fields, message)` and defaults to silence. Each connection gets a session ID. Group by session ID, command ID and step to follow a gesture from observation through model output, normalized relay input and result. Coordinates in `act` use 0–1000. Dispatch uses fractions of the desktop width and height. A dispatch records an attempt. The next screenshot shows what changed.
+
+Run `REMOTE_CUA_TRACE=1 pnpm dev` for a sensitive local trace. The server prints the private temporary path on connection. Each session has one `conversation.jsonl` and numbered JPEGs. Use `jq -c 'del(.schema,.toolDescription,.system)' conversation.jsonl` for a compact timeline. This captures the system prompt, final user commands, tool definitions, model arguments, results and model-visible screens. It excludes raw audio, HTTP credentials and private reasoning. Screens and typed text can contain secrets. Use test accounts and delete the directory after debugging. Reconnecting starts a new trace.
 
 ## Regression checks
 
@@ -29,29 +53,24 @@ Click the waveform. While the microphone is open the bars respond to the incomin
 
 ## Use a Vercel guest
 
-The cloud check uses the instrumented report. Set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `VERCEL_PROJECT_ID` on the host. Each command below creates a separate sandbox and may incur charges. Run from the repository root.
+For optional prewarming, run these commands in `examples/web` with Vercel credentials for your demo project. The snapshot builder installs Chrome in the XFCE image before any user session starts. Save its ID as `DESKTOP_SNAPSHOT` in the same project’s Preview environment. Rebuild it within seven days and redeploy before expiration. Building the snapshot and starting desktops can incur charges.
 
 ```sh
-# Check two clicks against the selected range in the guest, then release it.
-pnpm exec tsx examples/web/cloud-check.ts
-
-# Start the browser demo with a remote guest instead of Docker.
-pnpm --filter @remote-cua/web exec tsx host.ts --vercel
+export DESKTOP_SNAPSHOT=$(node prepare-snapshot.mjs)
+pnpm exec tsx host.ts --vercel
 ```
 
-Stop the local demo first or choose another port with `LIVE_PORT`. The Vercel guest has a ten-minute limit. The host uses the [desktop image](https://vercel.com/changelog/stream-a-vercel-sandbox-desktop-to-your-browser-or-chat-client) and sends each gesture in a single HTTPS batch. The tested image reported WebRTC disabled. The viewer attempts H.264 over WebSocket with WebCodecs and falls back to JPEG. Native playback was verified locally on Docker. Cloud playback still needs verification.
-
+This runs the controller locally and launches remote desktops. The separate `cloud-check.ts` smoke test uses an instrumented Python fixture for assertions only.
 
 ## Measure the native stream
 
 Run `pnpm exec tsx check.ts --voice --native` from examples/web on a fresh local guest with the browser disconnected. The headless receiver parses and acknowledges packets without rendering. The browser separately logs pointer release to next canvas draw in the host terminal. Neither metric proves that an arbitrary frame contains the intended result.
 
-## Viewer assets
+## Hosted sessions
 
-Build from the full pnpm workspace with `pnpm --filter @remote-cua/web build`. These buttons are for static assets only. Keep the monorepo dependencies available during build. A working deployment also requires an authenticated host for `/desktops` and `/session`. Never expose the development host.
+The root Vercel configuration builds `examples/web` and bundles the private SDK packages and guest assets. Each session has four desktop slots. Switching disconnects the previous controller and microphone. On Vercel, a VM can run for ten minutes from creation and a WebSocket lasts up to five minutes. Select the disconnected desktop to reconnect while its VM is alive. Delete a desktop to release it early. A new connection starts a fresh model conversation. Cloudflare uses an inactivity timer.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMelbourneandrew%2Fremote-cua&root-directory=examples/web)
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web)
+For a protected Vercel preview only, the project owner can omit the password and use `REMOTE_CUA_PREVIEW=1` with Vercel Authentication enabled on the unique deployment URL. Never enable this flag on an unprotected deployment.
 
 ## Local desktop image
 

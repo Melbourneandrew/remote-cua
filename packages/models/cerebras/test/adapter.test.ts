@@ -76,62 +76,17 @@ test("rejects non-text provider content before decoding a proposal", async () =>
   );
 });
 
-test("retry once on HTTP 429 and respect Retry-After", async () => {
-  let calls = 0;
-  const delays: number[] = [];
-  const model = cerebras({
-    apiKey: "mock",
-    retryRateLimit: true,
-    onRetry: (ms) => delays.push(ms),
-    request: async () =>
-      ++calls === 1
-        ? new Response(null, { status: 429, headers: { "Retry-After": "0" } })
-        : Response.json({
-            choices: [
-              { message: { content: '{"decision":"click","x":500,"y":250}' } },
-            ],
-          }),
-  });
-  assert.deepEqual(await model.predict("Click", frame, signal), {
-    x: 0.5,
-    y: 0.25,
-  });
-  assert.equal(calls, 2);
-  assert.deepEqual(delays, [0]);
-});
-
-test("interrupting a throttled session cancels the pending inference retry", async () => {
-  let calls = 0;
-  const job = new AbortController();
-  const model = cerebras({
-    apiKey: "mock",
-    retryRateLimit: true,
-    onRetry: (ms) => {
-      assert.equal(ms, 60000);
-      queueMicrotask(() => job.abort());
-    },
-    request: async () => {
-      calls++;
-      return new Response(null, { status: 429 });
-    },
-  });
-  await assert.rejects(model.predict("Click", frame, job.signal), {
-    name: "AbortError",
-  });
-  assert.equal(calls, 1);
-});
-
-test("never loop on throttling or retry before a long reset", async () => {
-  for (const seconds of [0, 120]) {
+test("return HTTP 429 immediately with or without Retry-After", async () => {
+  for (const seconds of [undefined, 0, 60, 120]) {
     let calls = 0;
     const model = cerebras({
       apiKey: "mock",
-      retryRateLimit: true,
       request: async () => {
         calls++;
         return new Response(null, {
           status: 429,
-          headers: { "Retry-After": String(seconds) },
+          headers:
+            seconds === undefined ? {} : { "Retry-After": String(seconds) },
         });
       },
     });
@@ -139,7 +94,7 @@ test("never loop on throttling or retry before a long reset", async () => {
       model.predict("Click", frame, signal),
       /Cerebras HTTP 429/,
     );
-    assert.equal(calls, seconds ? 1 : 2);
+    assert.equal(calls, 1);
   }
 });
 
@@ -164,7 +119,7 @@ const assistant = (id: number) => ({
     },
   ],
 });
-test("act replays complete assistant messages and only the newest ten screenshots across commands", async () => {
+test("act replays complete assistant messages and only the current screenshot across commands", async () => {
   const conversation = Array.from({ length: 11 }, (_, i) => ({
     ...(i === 0 ? { command: "first" } : i === 2 ? { command: "second" } : {}),
     terminal: i === 1,
@@ -185,7 +140,7 @@ test("act replays complete assistant messages and only the newest ten screenshot
       assert.equal(body.tool_choice, Wire.Required);
       assert.equal(body.parallel_tool_calls, false);
       assert.equal(body.response_format, undefined);
-      assert.equal(init.body.match(/image\/jpeg;base64,/g)?.length, 10);
+      assert.equal(init.body.match(/image\/jpeg;base64,/g)?.length, 1);
       const m = body.messages;
       assert.equal(m[1].content, "first");
       assert.deepEqual(m[2], assistant(0));
@@ -193,10 +148,10 @@ test("act replays complete assistant messages and only the newest ten screenshot
       assert.equal(m[3].content, "receipt-0");
       assert.equal(m[5].content, "receipt-1");
       assert.equal(m[6].role, Wire.User);
-      assert.equal(m[6].content[0].text, "second");
-      assert.equal(
-        m[6].content[1].image_url.url,
-        "data:image/jpeg;base64,Ag==",
+      assert.equal(m[6].content, "second");
+      assert.deepEqual(
+        m.filter((item: { role: string }) => item.role === Wire.Assistant),
+        conversation.map((turn) => turn.assistant),
       );
       assert.equal(m.at(-1).role, Wire.Tool);
       assert.equal(m.at(-1).tool_call_id, "c10");
@@ -246,4 +201,53 @@ test("parallel act calls cannot cause partial execution", async () => {
     }),
     /Expected one/,
   );
+});
+
+test("throttling reports quota metadata without credentials or raw error text", async () => {
+  const model = cerebras({
+    apiKey: "private",
+    request: async () =>
+      Response.json(
+        { error: { message: "Exceeded uncached tokens for private account" } },
+        {
+          status: 429,
+          headers: { "x-ratelimit-remaining-tokens-minute": "0" },
+        },
+      ),
+  });
+  const events: unknown[] = [];
+  await assert.rejects(
+    model.propose({
+      command: "Click",
+      system: "",
+      schema: {},
+      screen: frame,
+      signal,
+      onResponse: (e) => events.push(e),
+    }),
+    /HTTP 429/,
+  );
+  assert.equal(events.length, 1);
+  assert.match(JSON.stringify(events), /uncached tokens/);
+  assert.doesNotMatch(JSON.stringify(events), /private/);
+});
+
+test("a first proposal without history still uses native act", async () => {
+  const model = cerebras({
+    apiKey: "offline",
+    request: async (_, init) => {
+      assert(typeof init?.body === "string");
+      const body = JSON.parse(init.body);
+      assert.equal(body.tools[0].function.name, "act");
+      assert.equal(body.response_format, undefined);
+      return Response.json({ choices: [{ message: assistant(1) }] });
+    },
+  });
+  await model.propose({
+    command: "Go",
+    system: "Test",
+    screen: frame,
+    signal,
+    schema: {},
+  });
 });

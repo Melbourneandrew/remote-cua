@@ -3,6 +3,7 @@
 enum Method {
   Post = "POST",
 }
+/** Create a POST handler that issues a watch URL for an authorized viewer. Check identity, origin and desktop access in `authorize`. Return null to deny access. The watch URL must use HTTPS. */
 export function createComputerHandler<T extends object>(options: {
   authorize(request: Request): Promise<T | null>;
   watch(identity: T, signal: AbortSignal): Promise<URL>;
@@ -26,5 +27,14 @@ export function createComputerHandler<T extends object>(options: {
 enum Protocol {
   Secure = "https:",
 }
-export * from "./control.js";
+export type { DesktopLogger, LoggingOptions } from "./logging.js";
+export {
+  FrameSource,
+  Delivery,
+  type DesktopPlanner,
+  type Dispatch,
+  type ApplicationPolicy,
+  type ExecutionOptions,
+} from "./control.js";
 export * from "./session.js";
+export { ActionKind, Key, type Action } from "./actions.js";

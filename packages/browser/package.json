@@ -1,5 +1,6 @@
 {
   "name": "@remote-cua/browser",
+  "description": "Render a remote pointer and interrupt automation when the user takes control.",
   "private": true,
   "type": "module",
   "dependencies": {

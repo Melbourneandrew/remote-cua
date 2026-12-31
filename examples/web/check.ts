@@ -1,3 +1,4 @@
+import { Key } from "@remote-cua/server";
 import { parseMessage } from "screen-relay/protocol";
 import WebSocket from "ws";
 import { setTimeout as delay } from "node:timers/promises";
@@ -21,6 +22,7 @@ const state = () =>
   );
 const send = (type: Message, data?: unknown) =>
   socket.send(JSON.stringify({ type, data }));
+let finished = false;
 let ready = false,
   status = "",
   off = false;
@@ -45,6 +47,7 @@ socket.on("message", (raw, binary) => {
   }
   if (!Buffer.isBuffer(raw)) throw Error("Expected a text frame");
   const msg = JSON.parse(raw.toString());
+  if (msg.type === Message.Running) finished = !msg.data;
   if (msg.type === Message.Ready) ready = true;
   if (msg.type === Message.MicOff) off = true;
   if (msg.type === Message.Status) status = msg.data;
@@ -58,11 +61,9 @@ async function until(fn: () => boolean) {
   throw Error("Timed out: " + status);
 }
 async function next(type: Message, data: unknown) {
-  status = "";
+  finished = false;
   send(type, data);
-  await until(
-    () => status.startsWith("Done") || status.startsWith("Input sent"),
-  );
+  if (type === Message.Command) await until(() => finished);
   await delay(300);
 }
 async function speak(phrase: string) {
@@ -95,13 +96,13 @@ async function speak(phrase: string) {
     let last = audio.length - 2;
     while (last > 0 && Math.abs(audio.readInt16LE(last)) < 300) last -= 2;
     utteranceEnd = 0;
-    status = "";
-    for (let i = 0; i < audio.length && !status.startsWith("Done"); i += 1600) {
+    finished = false;
+    for (let i = 0; i < audio.length && !finished; i += 1600) {
       if (i <= last && i + 1600 > last) utteranceEnd = performance.now();
       socket.send(audio.subarray(i, i + 1600));
       await delay(50);
     }
-    await until(() => status.startsWith("Done"));
+    await until(() => finished);
   } finally {
     utteranceEnd = 0;
     rmSync(dir, { recursive: true });
@@ -152,8 +153,9 @@ try {
     await next(Message.Manual, { x: 0.3, y: 0.8, steps: 3 });
     assert(state().scroll > 0);
     await next(Message.Manual, { x: 0.82, y: 0.59 });
-    await next(Message.Command, "Type Acme");
-    await next(Message.Command, "Press Enter");
+    send(Message.Keyboard, { text: "Acme" });
+    send(Message.Keyboard, { key: Key.Enter });
+    await until(() => state().submitted === "Acme");
     assert.equal(state().submitted, "Acme");
     console.log("Verified", state());
   }

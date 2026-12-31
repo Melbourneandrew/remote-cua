@@ -38,7 +38,9 @@
       position: absolute;
       top: 0;
       left: 0;
-      filter: drop-shadow(0 2px 4px #000);
+      filter: drop-shadow(0 1px 1px #0008)
+        drop-shadow(0 0 4px #61adffad)
+        drop-shadow(0 0 10px #308cff80);
       transition: transform var(--cursor-duration, 220ms) cubic-bezier(.22, .65, .3, 1);
     }
     /* Give a newly revealed pointer a starting position inside the viewer. */
@@ -108,12 +110,23 @@
     }
     .request { display:flex; align-items:center; gap:8px; max-width:100%; min-width:0 }
     .request:has(#heard:empty + #progress[hidden]), output:empty { display:none }
+    main[aria-busy="true"]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #444;
+      border-top-color: #eee;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
     #progress:not([hidden]) {
       display: flex;
       align-items: center;
       flex:none;
     }
-    #progress:not(:empty) {gap:6px; font-size:12px; white-space:nowrap}
     #progress::before {
       content: "";
       width: 11px;
@@ -125,7 +138,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg) } }
     @media (prefers-reduced-motion: reduce) {
-      #progress::before { animation: none }
+      main[aria-busy="true"]::before, #progress::before { animation: none }
     }
     output {
       text-align: center;
@@ -220,30 +233,46 @@
     aside { order:-1;width:clamp(176px,18vw,220px);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
     aside header,#list>div {display:flex;align-items:center;gap:3px}
     aside button {background:none;display:flex;gap:10px;justify-content:flex-start;flex:1;min-width:0;width:auto;height:34px;padding:0 10px;font:inherit;color:#ccc;border-radius:8px;text-align:left}
-    aside button:hover {background:#232324}
+    aside header button:hover {background:#232324}
     aside button[aria-current] {background:#2e2e30;color:#fff}
     aside svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round}
-    #toggle, #list button+button {flex:none;justify-content:center;width:32px;padding:0;color:#aaa}
-    #list button+button {font-size:18px}
+    #toggle {flex:none;justify-content:center;width:32px;padding:0;color:#aaa}
+    #list>div {gap:0;border-radius:10px;padding-right:5px}
+    #list>div:has([aria-current]) {background:#2e2e30}
+    #list button:first-child {background:transparent}
+    #list button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #list .row-action {flex:none;justify-content:center;width:26px;height:26px;padding:0;color:#aaa;border-radius:6px}
+    #list .row-action:hover {color:white}
+    #list .row-action svg {stroke-linejoin:round}
+    #list input {width:100%;height:34px;padding:0 10px;font:inherit;box-shadow:inset 0 0 0 1px #777;border-radius:9px}
+    #list input~button {display:none}
     @media (hover:hover) {
-      #list>div:not(:hover) button+button:not(:focus-visible) {opacity:0;pointer-events:none}
+      #list>div:not(:hover):not(:has(:focus-visible)) .row-action {opacity:0;pointer-events:none;width:0}
     }
     aside h2 {font-size:13px;color:#999;font-weight:450;margin:22px 10px 6px}
+    #desktop-menu {position:fixed;inset:auto;margin:0;padding:5px;width:198px;border:1px solid #ffffff21;border-radius:13px;background:#38383be8;backdrop-filter:blur(22px);box-shadow:0 8px 28px #0007,0 1px 4px #0004}
+    #desktop-menu button {width:100%;height:28px;gap:9px;border-radius:7px;color:#eee}
+    #desktop-menu svg {stroke-linejoin:round}
+    #desktop-menu svg:has(#slash:not([hidden])) .pushpin {clip-path:url(#pin-gap)}
+    #desktop-menu button:focus {background:#087aff;color:white;outline:none}
+    #list .remove[hidden], #slash[hidden] {display:none}
+    #desktop-menu button:disabled {pointer-events:none}
     #problem {font-size:12px;padding:8px;color:#bbb}
-    .collapsed aside {width:48px}
+    .collapsed aside {position:fixed;top:8px;left:8px;z-index:2;width:auto;padding:0;border:0;background:transparent;overflow:visible}
+    .collapsed #toggle svg {filter:drop-shadow(0 1px 2px #0009)}
     .collapsed aside :is(#new,h2,#list,#problem){display:none}
     @media(max-width:600px){body:not(.collapsed) aside{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 30px #0006}}
   </style>
   <div id="viewer">
   <main tabindex="0" aria-label="Remote desktop">
     <img hidden alt="Remote desktop" /><canvas hidden aria-label="Remote desktop"></canvas>
-    <div id="pointer" hidden>
-      <svg width="26" height="28" viewBox="0 0 30 32">
+    <div id="pointer" hidden aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24">
         <path
-          d="M2 2 Q2 1 5 2 L26 12 Q30 15 25 17 L16 19 L12 28 Q10 32 8 27Z"
-          fill="#111"
+          d="M2 5.1 C1.25 3.1 3.1 1.25 5.1 2 L20.5 7.8 C22.7 8.63 22.55 11.8 20.25 12.4 L14.4 13.94 Q14.03 14.03 13.94 14.4 L12.4 20.25 C11.8 22.55 8.63 22.7 7.8 20.5 Z"
+          fill="#050506"
           stroke="white"
-          stroke-width="2"
+          stroke-width="1.8"
         />
       </svg>
     </div>
@@ -288,7 +317,21 @@
       <button id="new" disabled><svg viewBox="0 0 16 16"><path d="M2 8h12M8 2v12"/></svg><span>New desktop</span></button>
       <button id="toggle" aria-label="Toggle sidebar"><svg viewBox="0 0 18 18"><rect x="1.5" y="2" width="15" height="14" rx="2"/><path d="M7 2v14"/></svg></button>
     </header>
-    <h2>Pinned</h2><nav id="list"></nav><div id="problem" role="status"></div>
+    <nav id="list"></nav>
+    <div id="desktop-menu" popover="auto" role="menu" aria-label="Desktop actions">
+      <button role="menuitem">
+        <svg viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true">
+          <defs><clipPath id="pin-gap"><path d="M0 3.4V24H20.6ZM3.4 0H24V20.6Z"/></clipPath></defs>
+          <g class="pushpin">
+            <path transform="rotate(45 12 12)" d="M6.5 2.5h11l-2 3v5l3 3V15h-13v-1.5l3-3v-5zM12 15v7"/>
+          </g>
+          <path id="slash" d="M3 3l18 18"/>
+        </svg>
+        <span></span>
+      </button>
+      <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 17l1-4L14 3a2.1 2.1 0 0 1 3 3L7 16z M12 5l3 3"/></svg>Rename</button>
+      <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6"/></svg>Delete</button>
+    </div><div id="problem" role="status"></div>
   </aside>
   <script type="module" src="/viewer.js"></script>
 </html>

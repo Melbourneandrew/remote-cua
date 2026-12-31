@@ -2,7 +2,9 @@
   "name": "@remote-cua/docs",
   "private": true,
   "scripts": {
-    "build": "next build --webpack"
+    "api": "node generate-api.mjs",
+    "dev": "node generate-api.mjs && next dev --webpack",
+    "build": "node generate-api.mjs && next build --webpack"
   },
   "dependencies": {
     "next": "16",

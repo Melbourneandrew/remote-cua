@@ -1,48 +1,99 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><title>Review notes</title>
+  <meta charset="utf-8" />
+  <title>Review notes</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='12' height='14' rx='2' fill='%23efc769'/%3E%3Cpath fill='none' stroke='%234b3803' stroke-width='1.2' d='M4 5h8M4 8h8M4 11h5'/%3E%3C/svg%3E"
+  />
   <style>
     :root {
-      background: #141414;
-      color: #eee;
+      background: #101112;
+      color: #f4f5f6;
       color-scheme: dark;
       font:
-        18px/1.7 "Liberation Sans",
+        17px/1.6 "Liberation Sans",
         sans-serif;
     }
     body {
-      max-width: 620px;
-      margin: 10vh auto;
+      margin: 0 auto;
+      max-width: 840px;
+      padding: 6vh 6%;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #b8bbc0;
+    }
+    output {
+      margin-left: auto;
+      font-size: 15px;
+    }
+    h1 {
+      margin: 5vh 0 22px;
+      letter-spacing: -0.035em;
+      font-size: 40px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0;
     }
     p {
-      color: #bbb;
+      color: #b8bbc0;
+      margin: 6px 0 32px;
     }
     textarea {
       box-sizing: border-box;
+      display: block;
       width: 100%;
-      background: #202020;
-      color: #eee;
-      border: 1px solid #444;
+      margin-top: 12px;
+      background: #181a1c;
+      color: #f4f5f6;
+      border: 1px solid #343638;
       border-radius: 10px;
       font: inherit;
-      padding: 18px;
+      font-size: 22px;
+      padding: 22px;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: 1px solid #7f909d;
     }
   </style>
+  <header>
+    <svg
+      aria-hidden="true"
+      width="19"
+      height="19"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="#efc769"
+      stroke-width="1.6"
+      stroke-linecap="round"
+    >
+      <rect x="3" y="1.5" width="14" height="17" rx="2" />
+      <path d="M6 6h8M6 10h8M6 14h4" />
+    </svg>
+    Team notebook
+    <output></output>
+  </header>
   <h1>Revenue review</h1>
+  <h2>Agenda</h2>
   <p>
     Compare last month’s European accounts with last quarter. Which accounts
     grew the fastest?
   </p>
-  <textarea
-    aria-label="Review notes"
-    rows="8"
-    placeholder="Write your notes here"
-  ></textarea>
+  <h2><label for="notes">Review notes</label></h2>
+  <textarea id="notes" rows="8" placeholder="Write your notes here"></textarea>
   <script>
     const notes = document.querySelector("textarea");
+    const status = document.querySelector("output");
     notes.value = localStorage.notes || "";
+    status.textContent = notes.value ? "Saved on this desktop" : "";
     notes.oninput = () => {
       localStorage.notes = notes.value;
+      status.textContent = "Saved on this desktop";
     };
   </script>
 </html>

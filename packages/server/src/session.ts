@@ -1,22 +1,35 @@
-import { InputKind, type SpeechStream, type Transcriber } from "remote-cua";
+import { ActionKind, hasControlCharacters, type Action } from "./actions.js";
+import {
+  InputKind,
+  type Point,
+  type SpeechStream,
+  type Transcriber,
+} from "remote-cua";
 import {
   controller,
-  valid,
   Delivery,
   FrameSource,
-  type Action,
   type DesktopPlanner,
   type Dispatch,
   type ExecutionOptions,
 } from "./control.js";
 
+function isValidPoint(p: Point) {
+  return p && [p.x, p.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
+}
+
+/** Provide capture and dispatch for manual control. Add a model for typed commands and a transcriber for voice. Pass the adapter directly as `model`. */
 export interface DesktopSessionOptions extends ExecutionOptions {
+  /** Interrupt the active goal when a new typed or final spoken instruction arrives. Defaults to queuing instructions in order. */
+  redirectOnCommand?: boolean;
   frames: FrameSource;
   dispatch: Dispatch;
   model?: DesktopPlanner | undefined;
   speech?: Transcriber | undefined;
   onPartial?(text: string): void;
+  /** The speech stream can now accept microphone audio. */
   onReady?(): void;
+  /** Override dispatch for human gestures, for example to skip the agent cursor. */
   manualDispatch?: Dispatch;
   onRunningChange?(running: boolean): void;
   onCommand?(text: string): void;
@@ -25,12 +38,19 @@ export interface DesktopSessionOptions extends ExecutionOptions {
     revision: number | undefined,
     signal: AbortSignal,
   ): void | Promise<void>;
+  /** Handles failures of spoken commands. Handle command() and listen() rejections at the call site. */
   onError(error: unknown): void;
   onStop?(): void;
 }
 
-// One session per authorized desktop. Frames continue independently of speech.
-// Never serialize microphone ingestion behind inference or replay queued goals.
+/** Open one session per authorized desktop. Typed commands and final transcripts share a queue.
+ *
+ * Call `listen()` to start voice input. Its promise settles when listening ends. Feed `audio()` mono 16-bit PCM at 16 kHz. Use `pauseMicrophone()` to end listening without cancelling commands.
+ *
+ * Use `streamFrames()` for a JPEG viewer. Return a delay in milliseconds from `interval` or undefined to pause. Each capture waits for the previous frame to reach the sink.
+ *
+ * Manual input or `interrupt()` cancels active and queued commands while keeping the microphone open. Use `stop()` to cancel work and stop listening. Await `close()` on disconnect to discard history and finish cleanup.
+ */
 export function openDesktopSession(options: DesktopSessionOptions) {
   const { frames, dispatch, model, speech } = options;
   if (speech && !model) throw Error("Voice requires a desktop model");
@@ -52,7 +72,9 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     model,
     options,
   );
+  const waiting: Array<{ start(): void; cancel(): void }> = [];
   let active: AbortController | undefined;
+  let currentGoal = "";
   let closed = false;
   let listening: AbortController | undefined;
   let stream: SpeechStream | undefined;
@@ -83,6 +105,7 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     if (!active) return;
     const job = active;
     active = undefined;
+    for (const item of waiting.splice(0)) item.cancel();
     job.abort();
     options.onRunningChange?.(false);
   }
@@ -98,23 +121,44 @@ export function openDesktopSession(options: DesktopSessionOptions) {
     stream = undefined;
     listening = undefined;
   }
-  async function command(text: string, revision?: number) {
+  async function command(text: string): Promise<Delivery> {
     if (closed) return Delivery.Stopped;
     if (/^stop[.!]?$/i.test(text.trim())) {
       stop();
       options.onStop?.();
       return Delivery.Stopped;
     }
-    if (active) return Delivery.Busy;
+    if (active && options.redirectOnCommand) {
+      const previous = currentGoal;
+      interrupt();
+      return run(text, true, previous);
+    }
+    if (!active) return run(text, true);
+    return new Promise<Delivery>((resolve) => {
+      waiting.push({
+        start: () => resolve(run(text, false)),
+        cancel: () => resolve(Delivery.Stopped),
+      });
+    });
+  }
+  async function run(text: string, first: boolean, previous?: string) {
+    currentGoal = text;
     const job = (active = new AbortController());
     const cancel = () => control.stop();
     job.signal.addEventListener("abort", cancel, { once: true });
     try {
-      options.onRunningChange?.(true);
+      if (first) options.onRunningChange?.(true);
       options.onCommand?.(text);
       await tail;
       if (job.signal.aborted) return Delivery.Stopped;
-      const result = await control.run(text, revision);
+      const result = await control.run(
+        previous
+          ? "Interrupted request: " +
+              previous +
+              "\nUpdated instruction: " +
+              text
+          : text,
+      );
       if (job.signal.aborted) return Delivery.Stopped;
       await options.onDelivery?.(result, control.initialRevision, job.signal);
       return job.signal.aborted ? Delivery.Stopped : result;
@@ -125,15 +169,19 @@ export function openDesktopSession(options: DesktopSessionOptions) {
       job.signal.removeEventListener("abort", cancel);
       if (active === job) {
         active = undefined;
-        options.onRunningChange?.(false);
+        const next = waiting.shift();
+        if (next) next.start();
+        else options.onRunningChange?.(false);
       }
     }
   }
   async function manual(action: Action) {
     if (closed) return Delivery.Stopped;
     if (
-      ("at" in action && !valid(action.at)) ||
-      ("to" in action && !valid(action.to))
+      (action.kind === ActionKind.Type &&
+        (!action.text || hasControlCharacters(action.text))) ||
+      ("at" in action && !isValidPoint(action.at)) ||
+      ("to" in action && !isValidPoint(action.to))
     )
       return Delivery.Rejected;
     interrupt();

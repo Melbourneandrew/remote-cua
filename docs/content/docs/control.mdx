@@ -7,7 +7,7 @@ description: The model sees the full request and the screen. The controller vali
 
 Try **Search accounts for Fieldwork**. The controller sends the goal and the current screen. The model calls one tool, `act`. The controller executes the gesture and automatically includes a fresh screenshot in the result. The model can choose another gesture, finish with `done` or stop with `abstain`. No separate observation action is required.
 
-The system message stays fixed. Each connected desktop session appends user commands, assistant calls and results in order. A reconnect starts a new conversation. On Cerebras the newest ten images, including the current screen, travel with the conversation. Older text and action records stay available. See [design precedents and limits](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/agent-loop.md).
+The system message stays fixed. Each connected desktop session appends user commands, assistant calls and results in order. A reconnect starts a new conversation. The direct Cerebras adapter sends only the current screenshot. Earlier commands, tool calls and results stay in the request so the model can follow the task and reuse cached text. See [design precedents and limits](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/agent-loop.md).
 
 ## Application policy
 
@@ -41,11 +41,11 @@ Use a positive integer. Each planning attempt counts once, including invalid too
 
 ## Command status
 
-The spinner follows the SDK’s `onRunningChange` callback from command acceptance through the final screen check. The viewer keeps a second typed command in the input until you submit it again. The SDK returns `Delivery.Busy` for overlapping requests without queuing them or replacing the active command.
+The SDK queues final instructions by default. The web example sets `redirectOnCommand: true`. When a new instruction arrives, the agent drops pending work and uses a fresh view of the desktop. Input that already reached an application stays in effect. Partial transcripts never trigger gestures.
 
-Clicking, scrolling or typing directly in the desktop interrupts automation while keeping the microphone open. Manual gestures go to the relay in order. Escape cancels pending input and stops listening.
+Clicking, scrolling or typing directly in the desktop cancels the current command and clears the queue while keeping the microphone open. Manual gestures go to the relay in order. Escape cancels pending input and stops listening.
 
-The web demo enables `retryRateLimit: true` on the Cerebras adapter. A throttled inference retries once after the HTTP Retry-After delay, or after 60 seconds when the header is missing. Longer delays return an error immediately. The spinner shows the wait. Interrupting cancels the retry. The adapter defaults to no retry.
+Cerebras HTTP 429 ends the command immediately. The viewer displays the rate limit and returns to idle.
 
 ## Model tools
 
@@ -87,7 +87,7 @@ void session.listen().catch(onError)
 
 Supply a trusted dispatch function, a speech adapter and a planner. Forward each authorized 16 kHz mono PCM16 packet with `session.audio(packet)`. Use `session.command(text)` for typed goals. Both routes use the same model and validation. Partial speech updates the UI. Only finalized speech triggers inference. Call `session.interrupt()` for manual input, `session.stop()` to also stop listening and `await session.close()` on disconnect.
 
-A native audio/video provider would consume timestamped inputs directly. The core Duplex experiment supports that transport shape. The live SDK currently uses transcription and screenshots.
+A native audio/video provider would consume timestamped inputs directly. The [Duplex experiment](https://github.com/Melbourneandrew/remote-cua/blob/main/experiments/desktop/point-session.ts) supports that transport shape. The live SDK currently uses transcription and screenshots.
 
 ## Point and click
 
@@ -99,7 +99,7 @@ Try **Scroll down in the account list**. A drag resolves both endpoints against 
 
 ## Keyboard
 
-Focus the account filter first. Use **Type Acme**, **Press Ctrl+A** or **Press Enter**. Supported keys include Tab, Backspace, Escape and the four arrow keys. Commands never execute shell code.
+Without a model key, click the account filter and type directly. With a model key, try **Type Acme**, **Press Ctrl+A** or **Press Enter** in the composer. Supported keys include Tab, Backspace, Escape and the four arrow keys. Commands never execute shell code.
 
 ## Interrupt
 

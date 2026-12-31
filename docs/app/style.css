@@ -447,3 +447,44 @@ dialog a[data-kind="text"] {
 pre span {
   color: var(--shiki-dark) !important;
 }
+
+nav a.subpage {
+  padding: 5px 12px;
+  margin-left: 11px;
+  font: 13px/1.6 var(--mono);
+}
+@media (min-width: 821px) {
+  nav {
+    max-height: calc(100dvh - var(--header) - 60px);
+    overflow-y: auto;
+  }
+}
+.api h2 {
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+  font: 550 22px/1.35 var(--mono);
+  letter-spacing: -0.03em;
+}
+.api .lead + h2 {
+  border-top: none;
+  padding-top: 0;
+}
+.api p:has(a > code) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.api a > code {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.api a:hover > code {
+  background: var(--selected);
+  border-color: var(--muted);
+}
+.api .snippet + p a {
+  font-size: 13px;
+  color: var(--muted);
+}

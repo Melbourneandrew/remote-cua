@@ -1,12 +1,14 @@
-import { project, type Point } from "remote-cua";
+import type { Point } from "remote-cua";
+import { project } from "./project.js";
 
+/** Distinguish manual pointer takeover from an explicit stop so the host can keep listening during manual interaction. */
 export enum InterruptCause {
   Manual,
   Stop,
 }
+/** A normalized position tagged with its control epoch and a strictly increasing sequence number. */
 export type CursorSample = Point & { epoch: number; sequence: number };
-// Mount on an absolutely positioned sibling of an object-fit:contain surface.
-// The host also invalidates the control epoch on the server on interruption.
+/** Mount the pointer as an absolutely positioned sibling of a centered `object-fit: contain` surface. Supply the original desktop width and height. Forward interruptions to the server. Call `resume(epoch)` to accept updates, `update(sample)` for each position and `dispose()` on unmount. Stale samples are ignored. */
 export function bindCursor(
   surface: HTMLElement,
   pointer: HTMLElement,

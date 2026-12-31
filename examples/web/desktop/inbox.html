@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Inbox</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='2' width='14' height='12' rx='3' fill='%236aa9f9'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.4' d='M2 4l6 5 6-5'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #101112;
+      color: #f4f5f6;
+      font:
+        16px/1.5 "Liberation Sans",
+        sans-serif;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1120px;
+      padding: 5vh 5%;
+    }
+    header,
+    button,
+    .sender {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header {
+      padding-bottom: 22px;
+      border-bottom: 1px solid #343638;
+    }
+    h1 {
+      font-size: 30px;
+      line-height: 1.3;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+    input {
+      margin-left: auto;
+      width: min(35vw, 280px);
+      background: #1c1e20;
+      padding: 10px 16px;
+      border: 1px solid #343638;
+      border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      background: transparent;
+      color: inherit;
+      border: none;
+      font: inherit;
+      cursor: pointer;
+    }
+    #list button {
+      width: 100%;
+      text-align: left;
+      padding: 20px 12px;
+      border-bottom: 1px solid #292b2d;
+    }
+    #list button:hover {
+      background: #1c1e20;
+    }
+    .avatar {
+      display: grid;
+      place-items: center;
+      background: var(--color);
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 16px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+    strong,
+    b {
+      font-size: 18px;
+    }
+    #list strong {
+      width: 18%;
+      flex-shrink: 0;
+    }
+    .preview {
+      min-width: 0;
+    }
+    small,
+    time,
+    #back,
+    #empty {
+      color: #a6aaaf;
+      font-size: 16px;
+    }
+    time {
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    small {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #back {
+      padding: 8px 0;
+      gap: 8px;
+    }
+    #back:hover {
+      color: white;
+    }
+    article {
+      max-width: 840px;
+      margin: 0 auto;
+    }
+    article h1 {
+      margin: 36px 0 24px;
+    }
+    .sender {
+      border-bottom: 1px solid #343638;
+      padding-bottom: 24px;
+    }
+    #body {
+      white-space: pre-line;
+      font-size: 22px;
+      line-height: 1.6;
+      margin-top: 32px;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Inbox</h1>
+      <input type="search" aria-label="Search mail" placeholder="Search mail" />
+    </header>
+    <div id="list"></div>
+    <p id="empty" hidden>No messages found</p>
+  </main>
+  <article hidden>
+    <button id="back">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <path d="M11 5l-7 7 7 7M4 12h16" />
+      </svg>
+      Inbox
+    </button>
+    <h1 tabindex="-1"></h1>
+    <div class="sender">
+      <span class="avatar"></span>
+      <div><strong></strong><small>To me</small></div>
+      <time></time>
+    </div>
+    <p id="body"></p>
+  </article>
+  <script>
+    const messages = [
+      [
+        "Maya Chen",
+        "#355986",
+        "9:14 AM",
+        "New room for the revenue review",
+        "Hi Alex,\n\nWe’ve moved the revenue review to a bigger room.\n\nFriday at 10 AM in Room 204.\n\nCan you bring the latest numbers for Europe?\n\nThanks,\nMaya",
+      ],
+      [
+        "Leo Brooks",
+        "#34584d",
+        "8:32 AM",
+        "Quarterly forecast",
+        "The updated forecast is ready. I’ve added a breakdown by region and marked the changes since our last review.",
+      ],
+      [
+        "Nina Patel",
+        "#844737",
+        "Yesterday",
+        "Customer interviews",
+        "We finished the last two customer interviews yesterday. I’ll share the recordings after I collect everyone’s notes.",
+      ],
+      [
+        "Sam Rivera",
+        "#665387",
+        "Yesterday",
+        "Draft launch plan",
+        "I’ve made a first pass at the launch plan. Could you look over the timeline when you have a moment?",
+      ],
+      [
+        "Jess Young",
+        "#755523",
+        "Monday",
+        "Team lunch",
+        "Thanks for organizing lunch! The patio was a great choice.",
+      ],
+      [
+        "Eli Morris",
+        "#485263",
+        "Monday",
+        "Fieldwork renewal",
+        "Good news, Fieldwork renewed for another year. I’ll update the account record this afternoon.",
+      ],
+    ];
+    const $ = (selector) => document.querySelector(selector);
+    function avatar(node, name, color) {
+      node.textContent = name
+        .split(" ")
+        .map((part) => part[0])
+        .join("");
+      node.style.setProperty("--color", color);
+    }
+    function render() {
+      const query = $("input").value.toLowerCase().trim();
+      $("#list").replaceChildren();
+      for (const [
+        index,
+        [name, color, date, subject, body],
+      ] of messages.entries()) {
+        if (
+          ![name, subject, body].some((text) =>
+            text.toLowerCase().includes(query),
+          )
+        )
+          continue;
+        const row = document.createElement("button");
+        row.innerHTML =
+          '<span class="avatar"></span><strong></strong><span class="preview"><b></b><small></small></span><time></time>';
+        avatar(row.querySelector(".avatar"), name, color);
+        row.querySelector("strong").textContent = name;
+        row.querySelector("b").textContent = subject;
+        row.querySelector("small").textContent = body
+          .split("\n\n")
+          .find((line) => line.length > 10);
+        row.querySelector("time").textContent = date;
+        row.onclick = () => {
+          location.hash = String(index + 1);
+        };
+        $("#list").append(row);
+      }
+      $("#empty").hidden = $("#list").childElementCount > 0;
+    }
+    function openMessage() {
+      const message = messages[Number(location.hash.slice(1)) - 1];
+      $("main").hidden = !!message;
+      $("article").hidden = !message;
+      if (!message) return;
+      const [name, color, date, subject, body] = message;
+      avatar($(".sender .avatar"), name, color);
+      $(".sender strong").textContent = name;
+      $(".sender time").textContent = date;
+      $("article h1").textContent = subject;
+      $("#body").textContent = body;
+      $("article h1").focus({ preventScroll: true });
+    }
+    $("input").oninput = render;
+    $("#back").onclick = () => {
+      location.hash = "";
+    };
+    window.onhashchange = openMessage;
+    render();
+    openMessage();
+  </script>
+</html>

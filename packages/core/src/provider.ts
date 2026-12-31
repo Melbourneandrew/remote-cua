@@ -1,11 +1,14 @@
 import type { Sandbox } from "./index.js";
 
+/** Define how to recognize, provision and destroy a compute resource. Only resources created by the adapter are destroyed automatically. */
 export interface ComputeProvider<T> {
   create(signal: AbortSignal): Promise<T>;
   destroy(resource: T): Promise<void>;
   accepts(value: unknown): value is T;
 }
+/** An asynchronous release operation registered during desktop setup. */
 export type Cleanup = () => Promise<void>;
+/** Prepare a desktop on acquired compute. Register cleanup with `defer` as each step succeeds so partial startup can unwind. */
 export type Setup<T, U> = (
   resource: T,
   signal: AbortSignal,
@@ -14,6 +17,7 @@ export type Setup<T, U> = (
 
 // Register disposal as each step succeeds, including partial startup. Cleanup
 // is LIFO so a running process can be stopped before disposing the machine.
+/** Wrap a sandbox with desktop setup. Cleanup runs in reverse order on failure, cancellation during setup or release. The underlying compute lease is released last. */
 export function withSetup<T, U>(
   base: Sandbox<T>,
   setup: Setup<T, U>,
@@ -61,6 +65,7 @@ export function withSetup<T, U>(
   };
 }
 
+/** Create an adapter factory. Call the factory without arguments to provision compute, or pass a valid existing handle to borrow it without taking ownership. */
 export function defineSandbox<T>(provider: ComputeProvider<T>) {
   return (...args: [] | [T]): Sandbox<T> => {
     const borrowed = args.length === 1;

@@ -4,7 +4,7 @@ import { defineSandbox, withSetup } from "remote-cua";
 import { vercelProvider } from "@remote-cua/vercel-sandbox";
 
 export type Endpoint = { url: string; token: string };
-function parseToken(status: string) {
+export function parseToken(status: string) {
   const token = status.match(/^Token\s+([a-z0-9_-]{64})/im)?.[1];
   if (!token) throw Error("Missing screen-relay host token");
   return token;
@@ -28,18 +28,18 @@ export function dockerDesktop(name = "rcua-live", port = 8743) {
     ),
   }));
 }
-export function cloudDesktop() {
+export function instrumentedFixture() {
   const {
     VERCEL_TOKEN: token,
     VERCEL_TEAM_ID: teamId,
     VERCEL_PROJECT_ID: projectId,
   } = process.env;
-  if (!token || !teamId || !projectId)
+  if (process.env.VERCEL !== "1" && (!token || !teamId || !projectId))
     throw Error("Set explicit Vercel project, team and token");
   const vm = vercelProvider({
-    token,
-    teamId,
-    projectId,
+    ...(process.env.VERCEL === "1"
+      ? {}
+      : { token: token!, teamId: teamId!, projectId: projectId! }),
     ports: [8080],
     image: "vercel-labs/screen-relay/sandbox-desktop:latest",
     timeout: 600000,

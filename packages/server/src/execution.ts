@@ -1,5 +1,7 @@
+import type { LoggingOptions } from "./logging.js";
 import type { Action } from "./actions.js";
 
+/** Add host instructions or authorize a proposed group of gestures before dispatch. Rejecting a group prevents all its gestures from executing. */
 export interface ApplicationPolicy {
   /** Trusted server instructions for the planner. */
   instructions?: string;
@@ -7,7 +9,8 @@ export interface ApplicationPolicy {
   allow?: (actions: readonly Action[]) => boolean;
 }
 
-export interface ExecutionOptions {
+/** Configure host policy, logging and an optional per-command planning limit. Omit `maxSteps` for unlimited steps. */
+export interface ExecutionOptions extends LoggingOptions {
   policy?: ApplicationPolicy;
   /** Planning attempts per command. Omit for unlimited. */
   maxSteps?: number;

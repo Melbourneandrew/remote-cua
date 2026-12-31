@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "./start.sh",
-    "build": "esbuild viewer.ts --bundle --format=esm --outfile=public/viewer.js && cp index.html pcm.js public/"
+    "build": "esbuild viewer.ts --bundle --format=esm --outfile=public/viewer.js && cp index.html pcm.js public/",
+    "build:preview": "pnpm run build && node preview.mjs"
   },
   "dependencies": {
     "@remote-cua/browser": "workspace:*",
@@ -13,10 +14,14 @@
     "@remote-cua/vercel-gateway": "workspace:*",
     "@remote-cua/vercel-sandbox": "workspace:^",
     "@types/ws": "8",
+    "@vercel/sandbox": "5.4.1",
+    "ai": "7.1.22",
     "esbuild": "0.28.2",
+    "pino": "^10.4.0",
     "remote-cua": "workspace:*",
     "screen-relay": "0.2.0",
     "sharp": "0.34.5",
-    "ws": "8"
+    "ws": "8",
+    "zod": "4"
   }
 }
