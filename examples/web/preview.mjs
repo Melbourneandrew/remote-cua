@@ -39,7 +39,7 @@ const dependencies = {
 let snapshot = null;
 if (
   process.env.VERCEL_ENV === "production" &&
-  process.env.DEMO_PASSWORD &&
+  (process.env.DEMO_PASSWORD || process.env.REMOTE_CUA_VERCEL_AUTH === "1") &&
   !process.env.DESKTOP_SNAPSHOT
 ) {
   console.log("Preparing the shared Chrome image");

@@ -11,6 +11,13 @@ export function authorized(req: IncomingMessage) {
       req.headers.origin !== "https://" + host)
   )
     return false;
+  // Requires project-wide Vercel Authentication, including production domains.
+  if (
+    process.env.VERCEL === "1" &&
+    process.env.VERCEL_ENV === "production" &&
+    process.env.REMOTE_CUA_VERCEL_AUTH === "1"
+  )
+    return true;
   const password = process.env.DEMO_PASSWORD;
   if (!password)
     return (
