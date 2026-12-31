@@ -1,19 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, copyFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
-const output = ".output/preview";
-const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const write = (path, data) =>
-  writeFileSync(output + "/" + path, JSON.stringify(data, null, 2));
-mkdirSync(output + "/public", { recursive: true });
-for (const path of [
-  "public/index.html",
-  "public/viewer.js",
-  "public/pcm.js",
-  "public/desktop.svg",
-])
-  copyFileSync(path, output + "/" + path);
 const files = [
   "desktop/launch.sh",
   "desktop/install.sh",
@@ -22,20 +10,6 @@ const files = [
   "desktop/report.html",
   "desktop/panel.xml",
 ];
-const deps = read("package.json").dependencies;
-const gateway = read(
-  "../../packages/models/vercel-gateway/package.json",
-).dependencies;
-const dependencies = {
-  ...Object.fromEntries(
-    ["sharp", "ws", "screen-relay", "@vercel/sandbox", "pino"].map((name) => [
-      name,
-      deps[name],
-    ]),
-  ),
-  ai: gateway.ai,
-  zod: gateway.zod,
-};
 let snapshot = null;
 if (process.env.DESKTOP_SNAPSHOT) {
   const { Snapshot } = await import("@vercel/sandbox");
@@ -60,8 +34,8 @@ if (process.env.DESKTOP_SNAPSHOT) {
   console.log("Chrome image ready");
 }
 await build({
-  entryPoints: ["api/session.ts"],
-  outfile: output + "/api/session.js",
+  entryPoints: ["session.ts"],
+  outfile: ".output/session.mjs",
   platform: "node",
   target: "node24",
   format: "esm",
@@ -74,10 +48,5 @@ await build({
       ),
     ),
   },
-  external: Object.keys(dependencies),
+  external: ["sharp", "ws", "screen-relay", "@vercel/sandbox", "pino", "ai", "zod"],
 });
-const config = read("vercel.json");
-config.buildCommand = "node --check api/session.js";
-config.functions = { "api/session.js": { maxDuration: 300 } };
-write("vercel.json", config);
-write("package.json", { type: "module", private: true, dependencies });

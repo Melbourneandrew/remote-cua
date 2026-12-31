@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "./start.sh",
     "build": "esbuild viewer.ts --bundle --format=esm --outfile=public/viewer.js && cp index.html pcm.js public/",
-    "build:preview": "pnpm run build && node preview.mjs"
+    "build:vercel": "pnpm run build && node build-vercel.mjs"
   },
   "dependencies": {
     "@remote-cua/browser": "workspace:*",

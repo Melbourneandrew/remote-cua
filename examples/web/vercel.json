@@ -1,17 +1,19 @@
 {
-  "buildCommand": "pnpm run build",
-  "outputDirectory": "public",
   "framework": null,
-  "functions": {
-    "api/session.ts": {
-      "maxDuration": 300,
-      "includeFiles": "desktop/{launch.sh,panel.xml,report.html,notes.html,inbox.html,install.sh}"
-    }
-  },
+  "installCommand": "pnpm install --frozen-lockfile --filter @remote-cua/web...",
+  "buildCommand": "pnpm run build:vercel",
+  "outputDirectory": "public",
+  "functions": { "api/session.mjs": { "maxDuration": 300 } },
   "rewrites": [
     { "source": "/login", "destination": "/api/session?route=login" },
     { "source": "/desktops", "destination": "/api/session?route=desktops" },
-    { "source": "/desktops/:id/close", "destination": "/api/session?route=desktops/:id/close" },
-    { "source": "/session/:id", "destination": "/api/session?route=session/:id" }
+    {
+      "source": "/desktops/:id/close",
+      "destination": "/api/session?route=desktops/:id/close"
+    },
+    {
+      "source": "/session/:id",
+      "destination": "/api/session?route=session/:id"
+    }
   ]
 }

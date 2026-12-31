@@ -1,11 +1,11 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
-import { start } from "../connection.js";
-import { connectCloud, desktopName, removeCloud } from "../cloud.js";
-import { Message } from "../shared.js";
+import { start } from "./connection.js";
+import { connectCloud, desktopName, removeCloud } from "./cloud.js";
+import { Message } from "./shared.js";
 
-import { authorized, login } from "../access.js";
+import { authorized, login } from "./access.js";
 function directory(req: IncomingMessage) {
   const match = req.headers.cookie?.match(
     /(?:^|; )__Host-rc=([0-9a-f]{32})\.([1-4]{1,4})(?:;|$)/,
