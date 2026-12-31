@@ -7,6 +7,8 @@ description: The model sees the full request and the screen. The controller vali
 
 Try **Search accounts for Fieldwork**. The controller sends the goal and the current screen. The model calls one tool, `act`. The controller executes the gesture and automatically includes a fresh screenshot in the result. The model can choose another gesture, finish with `done` or stop with `abstain`. No separate observation action is required.
 
+When a choice is missing, the model can put a question in the `text` field of `abstain`. Pass `onQuestion` to `openDesktopSession` to display that text. The command returns `Delivery.NoTarget` without sending a gesture. Reply by voice or call `command()` on the same session so the model sees the original request and its question. The web example shows the question above the message field.
+
 The system message stays fixed. Each connected desktop session appends user commands, assistant calls and results in order. A reconnect starts a new conversation. The direct Cerebras adapter sends only the current screenshot. Earlier commands, tool calls and results stay in the request so the model can follow the task and reuse cached text. See [design precedents and limits](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/agent-loop.md).
 
 ## Application policy

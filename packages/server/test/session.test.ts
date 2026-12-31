@@ -9,6 +9,7 @@ import {
 } from "../src/index.js";
 
 enum Tool {
+  Abstain = "abstain",
   Done = "done",
   Scroll = "scroll_down",
 }
@@ -546,5 +547,36 @@ test("demo redirects immediately and ignores late inference from the interrupted
   late.resolve();
   assert.equal(await first, Delivery.Stopped);
   assert.deepEqual(gestures, []);
+  await session.close();
+});
+
+test("a clarification is shown without desktop input and the reply retains the question", async () => {
+  const question = "Which role would you like?";
+  const questions: string[] = [];
+  const session = openDesktopSession({
+    frames: new FrameSource(async () => Uint8Array.of(1)),
+    dispatch: async () => assert.fail("clarification must not send input"),
+    onQuestion: (text) => questions.push(text),
+    onError: (error) => {
+      throw error;
+    },
+    model: {
+      async propose({ command, conversation }) {
+        if (!conversation?.length)
+          return { action: Tool.Abstain, text: question };
+        assert.equal(command, "Engineering");
+        assert.equal(conversation?.[0]?.command, "Apply for a job");
+        assert.deepEqual(conversation?.[0]?.assistant, {
+          action: Tool.Abstain,
+          text: question,
+        });
+        return { action: Tool.Done };
+      },
+    },
+  });
+  assert.equal(await session.command("Apply for a job"), Delivery.NoTarget);
+  assert.deepEqual(questions, [question]);
+  assert.equal(await session.command("Engineering"), Delivery.Completed);
+  assert.deepEqual(questions, [question]);
   await session.close();
 });

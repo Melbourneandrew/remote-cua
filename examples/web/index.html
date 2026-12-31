@@ -145,6 +145,22 @@
       line-height: 18px;
       min-height: 18px;
     }
+    #question:empty { display: none }
+    #question {
+      max-width: min(100%, 630px);
+      margin: 0 0 6px;
+      padding: 10px 16px;
+      color: #fafafa;
+      background: #1c1c1e;
+      border: 1px solid #363638;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      max-height: 22vh;
+      overflow: auto;
+    }
+    footer:has(#question:not(:empty)) .request { display:none }
     #heard {
       max-width: min(92vw, 630px);
       overflow: hidden;
@@ -283,6 +299,7 @@
       <span id="progress" role="status" aria-label="Working" hidden></span>
     </div>
     <output>Connecting…</output>
+    <div id="question" role="status" aria-live="polite"></div>
     <form>
       <div id="listening" role="status">
         Listening<span id="bars" aria-hidden="true"></span>

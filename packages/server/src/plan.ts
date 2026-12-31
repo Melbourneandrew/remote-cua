@@ -70,6 +70,10 @@ export async function plan(
   return {
     actions,
     assistant: assistant ?? raw,
+    question:
+      parsed.data?.action === Gesture.Abstain
+        ? parsed.data.text?.trim() || undefined
+        : undefined,
     done: parsed.data?.action === Gesture.Done,
     error: parsed.success
       ? "Check required arguments for the chosen gesture."

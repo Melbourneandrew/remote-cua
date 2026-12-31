@@ -12,6 +12,7 @@ const surface = document.querySelector("main")!,
   output = document.querySelector<HTMLOutputElement>("#viewer output")!;
 const heard = document.getElementById("heard")!,
   form = document.querySelector<HTMLFormElement>("#viewer form")!;
+const question = document.getElementById("question")!;
 const waveform = meter(document.getElementById("bars")!);
 const desktops = desktopSwitcher(connect);
 window.addEventListener("pagehide", () => void desktops.close());
@@ -48,6 +49,7 @@ function connect(desktopId: number) {
   const progress = document.getElementById("progress")!;
   function setRunning(value: boolean) {
     form.setAttribute("aria-busy", String(value));
+    if (value) question.textContent = "";
     progress.hidden = !value;
     output.hidden = value;
   }
@@ -172,7 +174,13 @@ function connect(desktopId: number) {
       case Message.Running:
         setRunning(data === true);
         break;
+      case Message.Question:
+        question.textContent = data;
+        output.value = "";
+        break;
       case Message.Status:
+        if (data !== "Listening" && data !== "Listening…")
+          question.textContent = "";
         output.value = data === "Listening" ? "" : data;
         break;
     }
@@ -180,6 +188,7 @@ function connect(desktopId: number) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    question.textContent = "";
     socket.onmessage = socket.onclose = null;
     surface.onpointerdown = surface.onpointerup = surface.onwheel = null;
     surface.onkeydown = surface.onpaste = null;
