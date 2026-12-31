@@ -197,9 +197,12 @@ function connect(desktopId: number) {
     heard.textContent = input.value = "";
     output.value = "";
   }
-  socket.onclose = () => {
+  socket.onclose = (event) => {
     dispose();
-    output.value = "Disconnected · Select this desktop to reconnect";
+    output.value =
+      event.code === 1011 && !ready
+        ? "Desktop startup failed · Select this desktop to try again"
+        : "Disconnected · Select this desktop to reconnect";
   };
   form.onsubmit = (e) => {
     e.preventDefault();

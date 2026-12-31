@@ -68,7 +68,7 @@ Run `pnpm exec tsx check.ts --voice --native` from examples/web on a fresh local
 
 ## Hosted sessions
 
-The root Vercel configuration builds `examples/web` and bundles the private SDK packages and guest assets. Each session has four desktop slots. Switching disconnects the previous controller and microphone. On Vercel, a VM can run for ten minutes from creation and a WebSocket lasts up to five minutes. Select the disconnected desktop to reconnect while its VM is alive. Delete a desktop to release it early. A new connection starts a fresh model conversation. Cloudflare uses an inactivity timer.
+The root Vercel configuration builds `examples/web` and bundles the private SDK packages and guest assets. Each session has four desktop slots. Switching disconnects the previous controller and microphone. On Vercel, a VM can run for ten minutes from creation and a WebSocket lasts up to five minutes. Select the disconnected desktop to reconnect. An active VM keeps its tabs. After the ten-minute VM timeout, selecting the desktop starts a fresh browser without previous tabs, sign-ins or unsaved work. Delete a desktop to release it early. A new connection starts a fresh model conversation. Cloudflare uses an inactivity timer.
 
 For a protected Vercel preview only, the project owner can omit the password and use `REMOTE_CUA_PREVIEW=1` with Vercel Authentication enabled on the unique deployment URL. Never enable this flag on an unprotected deployment.
 

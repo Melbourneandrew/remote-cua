@@ -25,15 +25,23 @@ export async function connectCloud(name: string): Promise<Endpoint> {
       ? DESKTOP_IMAGE.id
       : undefined);
 
-  const machine = await Sandbox.getOrCreate({
-    name,
-    ...(snapshotId
-      ? { source: { type: "snapshot" as const, snapshotId } }
-      : { image: "vercel-labs/screen-relay/sandbox-desktop:latest" }),
-    ports: [8080],
-    persistent: false,
-    timeout: 600000,
-  });
+  const acquire = () =>
+    Sandbox.getOrCreate({
+      resume: false,
+      name,
+      ...(snapshotId
+        ? { source: { type: "snapshot" as const, snapshotId } }
+        : { image: "vercel-labs/screen-relay/sandbox-desktop:latest" }),
+      ports: [8080],
+      persistent: false,
+      timeout: 600000,
+    });
+  let machine = await acquire();
+  // An expired ephemeral VM leaves its name behind without a resumable disk.
+  if (!machine.persistent && machine.status === "stopped") {
+    await machine.delete();
+    machine = await acquire();
+  }
   const url = machine.domain(8080);
   const run = async (cmd: string, args: string[]) => {
     const result = await machine.runCommand({ cmd, args });
