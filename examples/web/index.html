@@ -240,16 +240,26 @@
     #viewer { flex:1; min-width:0; display:flex; flex-direction:column }
     form, form.active, #heard { max-width:100% }
 
-    aside { order:-1;width:clamp(176px,18vw,220px);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
+    aside { --rail:clamp(176px,18vw,220px);order:-1;width:var(--rail);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
     aside:not([hidden]) {display:flex;flex-direction:column}
-    #display {color-scheme:dark;margin-top:auto;padding-top:12px;color:#ccc;font-size:13px}
-    #display summary,#display label {display:flex;gap:9px;align-items:center;cursor:pointer;border-radius:8px;padding:8px 10px}
-    #display summary::-webkit-details-marker {display:none}
-    #display summary:hover,#display label:hover {background:#232324;color:white}
-    #display summary svg:last-child {margin-left:auto;width:12px}
-    #display[open] summary svg:last-child {transform:rotate(180deg)}
-    #display input {flex:none;width:14px;height:14px;margin:0 1px;accent-color:white;outline:revert}
-    #display label:last-child {margin-top:4px}
+    #list {overflow-y:auto;min-height:0}
+    #new {white-space:nowrap;gap:7px;padding-right:0}
+    #display-toggle {margin-top:auto;flex:none;width:100%;font-size:13px}
+    #display-toggle:hover,aside:has(#display:popover-open) #display-toggle {background:#232324;color:white}
+    #display-toggle svg:last-child {margin-left:auto;width:12px;transform:rotate(180deg)}
+    aside:has(#display:popover-open) #display-toggle svg:last-child {transform:none}
+    #display {
+      position:fixed;inset:auto auto 48px 8px;margin:0;padding:5px;
+      width:calc(var(--rail) - 17px);max-height:calc(100dvh - 56px);
+      background:#252526;color:#f5f5f5;border:1px solid #ffffff18;
+      border-radius:14px;box-shadow:0 8px 24px #0004;font-size:13px;
+    }
+    #display label {position:relative;display:flex;gap:8px;align-items:center;height:32px;border-radius:9px;padding:0 7px}
+    #display label:hover,#display label:has(:focus-visible) {background:#383839}
+    #display input {position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;cursor:pointer}
+    #display svg {color:#ccc;flex:none}
+    #display label:has(:checked)::after {content:"";margin-left:auto;width:4px;height:9px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-1px) rotate(45deg)}
+    #display hr {border:0;border-top:1px solid #ffffff1a;margin:4px 7px}
     aside header,#list>div {display:flex;align-items:center;gap:3px}
     aside button {background:none;display:flex;gap:10px;justify-content:flex-start;flex:1;min-width:0;width:auto;height:34px;padding:0 10px;font:inherit;color:#ccc;border-radius:8px;text-align:left}
     aside header button:hover {background:#232324}
@@ -279,7 +289,7 @@
     #problem {font-size:12px;padding:8px;color:#bbb}
     .collapsed aside {position:fixed;top:8px;left:8px;z-index:2;width:auto;padding:0;border:0;background:transparent;overflow:visible}
     .collapsed #toggle svg {filter:drop-shadow(0 1px 2px #0009)}
-    .collapsed aside :is(#new,h2,#list,#problem,#display){display:none}
+    .collapsed aside :is(#new,h2,#list,#problem,#display-toggle,#display){display:none}
     @media(max-width:600px){body:not(.collapsed) aside{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 30px #0006}}
   </style>
   <div id="viewer">
@@ -353,12 +363,13 @@
       <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 17l1-4L14 3a2.1 2.1 0 0 1 3 3L7 16z M12 5l3 3"/></svg>Rename</button>
       <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6"/></svg>Delete</button>
     </div><div id="problem" role="status"></div>
-    <details id="display">
-      <summary><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="11.5" rx="2"/><path d="M10 15v2.5m-4 0h8"/></svg>Display<svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg></summary>
-      <label><input type="radio" name="scale" id="fit" checked />Fit to window</label>
-      <label><input type="radio" name="scale" id="actual" />Actual size</label>
-      <label><input type="checkbox" id="sharp" />Sharp pixels</label>
-    </details>
+    <button id="display-toggle" popovertarget="display"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="11.5" rx="2"/><path d="M10 15v2.5m-4 0h8"/></svg>Display<svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg></button>
+    <div id="display" popover="auto" role="group" aria-label="Display settings">
+      <label><input type="radio" name="scale" id="fit" checked /><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg>Fit to window</label>
+      <label><input type="radio" name="scale" id="actual" /><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 4h16v12H2z M5 9l2-1v4m6-3 2-1v4 M10 9v.1m0 2v.1"/></svg>Actual size</label>
+      <hr/>
+      <label><input type="checkbox" id="sharp" /><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></svg>Sharp pixels</label>
+    </div>
   </aside>
   <script type="module" src="/viewer.js"></script>
 </html>

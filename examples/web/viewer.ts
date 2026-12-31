@@ -34,7 +34,13 @@ function renderDisplay() {
     }),
   );
 }
-document.getElementById("display")!.onchange = () => {
+const display = document.getElementById("display")!;
+// Let Escape dismiss the popover without stopping the active desktop session.
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && display.matches(":popover-open"))
+    event.stopPropagation();
+});
+display.onchange = () => {
   localStorage.setItem(
     "desktop.scale",
     actual.checked ? DisplayScale.Actual : DisplayScale.Fit,
