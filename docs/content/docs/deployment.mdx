@@ -5,7 +5,10 @@ description: Pick a host for the viewer and keep the desktop controller in a tru
 
 ## Web
 
-The [web example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web) includes deploy buttons for Vercel and Cloudflare. Deploy from the repository root and choose a unique demo password. Both targets serve the viewer and authenticated desktop routes. Vercel uses Functions, Vercel Sandbox and project OIDC. Cloudflare uses a Worker with separate controller and desktop containers. It requires a Workers Paid plan with Containers and a Vercel AI Gateway key. Keep credentials outside the desktop. Anyone with the demo password can incur usage charges.
+The [web example](https://github.com/Melbourneandrew/remote-cua/tree/main/examples/web) includes both deploy buttons. Both templates ask for a unique `DEMO_PASSWORD`. Restrict access to trusted users because desktop sessions and model calls can incur charges.
+
+- **Vercel** uses Functions, Sandbox and project OIDC. To replace the app password with Vercel login, enable Vercel Authentication on all deployments including production domains before setting `REMOTE_CUA_VERCEL_AUTH=1` in production. Redeploy to apply the change.
+- **Cloudflare** uses a Worker with separate controller and desktop containers. It requires Workers Paid with Containers and a Vercel AI Gateway key. Cloudflare Access can protect the hostname. The Worker still uses the demo password for login and session signing.
 
 ## Eve
 
