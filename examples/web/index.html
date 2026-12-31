@@ -243,7 +243,9 @@
     aside { --rail:clamp(176px,18vw,220px);order:-1;width:var(--rail);background:#151516;border-right:1px solid #303031;padding:8px;overflow:auto }
     aside:not([hidden]) {display:flex;flex-direction:column}
     #list {overflow-y:auto;min-height:0}
-    #new {white-space:nowrap;gap:7px;padding-right:0}
+    aside header {flex:none;justify-content:space-between;margin-bottom:4px}
+    aside header>svg {width:18px;height:18px;margin-left:9px;color:#eee}
+    #new {flex:none;white-space:nowrap}
     #display-toggle {margin-top:auto;flex:none;width:100%;font-size:13px}
     #display-toggle:hover,aside:has(#display:popover-open) #display-toggle {background:#232324;color:white}
     #display-toggle svg:last-child {margin-left:auto;width:12px;transform:rotate(180deg)}
@@ -262,7 +264,7 @@
     #display hr {border:0;border-top:1px solid #ffffff1a;margin:4px 7px}
     aside header,#list>div {display:flex;align-items:center;gap:3px}
     aside button {background:none;display:flex;gap:10px;justify-content:flex-start;flex:1;min-width:0;width:auto;height:34px;padding:0 10px;font:inherit;color:#ccc;border-radius:8px;text-align:left}
-    aside header button:hover {background:#232324}
+    aside header button:hover,#new:enabled:hover {background:#232324}
     aside button[aria-current] {background:#2e2e30;color:#fff}
     aside svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round}
     #toggle {flex:none;justify-content:center;width:32px;padding:0;color:#aaa}
@@ -289,7 +291,8 @@
     #problem {font-size:12px;padding:8px;color:#bbb}
     .collapsed aside {position:fixed;top:8px;left:8px;z-index:2;width:auto;padding:0;border:0;background:transparent;overflow:visible}
     .collapsed #toggle svg {filter:drop-shadow(0 1px 2px #0009)}
-    .collapsed aside :is(#new,h2,#list,#problem,#display-toggle,#display){display:none}
+    .collapsed aside header {margin:0}
+    .collapsed aside :is(header>svg,#new,h2,#list,#problem,#display-toggle,#display){display:none}
     @media(max-width:600px){body:not(.collapsed) aside{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:6px 0 30px #0006}}
   </style>
   <div id="viewer">
@@ -345,9 +348,10 @@
   </div>
   <aside hidden aria-label="Desktop switcher">
     <header>
-      <button id="new" disabled><svg viewBox="0 0 16 16"><path d="M2 8h12M8 2v12"/></svg><span>New desktop</span></button>
+      <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="11.5" rx="2"/><path d="M10 15v2.5m-4 0h8"/></svg>
       <button id="toggle" aria-label="Toggle sidebar"><svg viewBox="0 0 18 18"><rect x="1.5" y="2" width="15" height="14" rx="2"/><path d="M7 2v14"/></svg></button>
     </header>
+    <button id="new" disabled><svg viewBox="0 0 16 16"><path d="M2 8h12M8 2v12"/></svg><span>New desktop</span></button>
     <nav id="list"></nav>
     <div id="desktop-menu" popover="auto" role="menu" aria-label="Desktop actions">
       <button role="menuitem">
@@ -363,7 +367,11 @@
       <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 17l1-4L14 3a2.1 2.1 0 0 1 3 3L7 16z M12 5l3 3"/></svg>Rename</button>
       <button role="menuitem"><svg viewBox="0 0 20 20"><path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6"/></svg>Delete</button>
     </div><div id="problem" role="status"></div>
-    <button id="display-toggle" popovertarget="display"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="11.5" rx="2"/><path d="M10 15v2.5m-4 0h8"/></svg>Display<svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg></button>
+    <button id="display-toggle" popovertarget="display">
+      <svg aria-hidden="true" viewBox="0 0 24 24" style="stroke-width:1.8" stroke-linejoin="round"><path d="M10 2h4l.6 2.5 2 .9 2.2-1.3 2.1 2.1-1.3 2.2.9 2L23 11v2l-2.5.6-.9 2 1.3 2.2-2.1 2.1-2.2-1.3-2 .9L14 22h-4l-.6-2.5-2-.9-2.2 1.3-2.1-2.1 1.3-2.2-.9-2L1 13v-2l2.5-.6.9-2-1.3-2.2 2.1-2.1 2.2 1.3 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      Settings
+      <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4"/></svg>
+    </button>
     <div id="display" popover="auto" role="group" aria-label="Display settings">
       <label><input type="radio" name="scale" id="fit" checked /><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"/></svg>Fit to window</label>
       <label><input type="radio" name="scale" id="actual" /><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 4h16v12H2z M5 9l2-1v4m6-3 2-1v4 M10 9v.1m0 2v.1"/></svg>Actual size</label>
