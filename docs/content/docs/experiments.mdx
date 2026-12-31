@@ -1,23 +1,24 @@
 ---
-title: Experiments
-description: Reproduce the desktop tests and distinguish model latency from time to visible action.
+title: Desktop evals
+description: Test the web demo's agent loop and verify the result inside a disposable desktop.
 ---
 
-## End-to-end check
-
-Start the instrumented report with `LIVE_FIXTURE=report pnpm dev` and leave the browser disconnected. Run the following in another terminal.
+Run these commands from the repository root with Docker running. Each run starts a fresh desktop and connects a headless WebSocket client to the [web demo’s session handler](https://github.com/Melbourneandrew/remote-cua/blob/main/examples/web/connection.ts).
 
 ```bash
-cd examples/web
-pnpm exec tsx check.ts
+pnpm eval
+pnpm eval --live
+pnpm eval --live --voice
 ```
 
-Append `--voice` on macOS with FFmpeg and provider keys to synthesize the first command. The check validates application state after input. Remaining actions use deterministic commands and coordinates.
+The task is “Show last month's revenue for Europe.” The eval checks the date and region inside the guest after the agent finishes. It also checks manual scrolling and text entry. The guest runs an instrumented report so the test can read its state independently of the model. This check does not cover the browser viewer or hosted login.
 
-## Grounding
+- **Replay** uses scripted `act` replies with the real screenshot, tool history and input pipeline. It requires no API key and measures integration correctness.
+- **Live** uses the demo’s model selection and credentials. Set `CEREBRAS_API_KEY` for direct inference or `AI_GATEWAY_API_KEY` for Gateway in `examples/web/.env.local`. Provider charges may apply.
+- **Voice** uses macOS `say` and FFmpeg to send synthetic audio through the demo’s transcription path. It requires `--live` and `AI_GATEWAY_API_KEY`.
 
-Two earlier [voice trials](https://github.com/Melbourneandrew/remote-cua/tree/main/experiments/desktop) completed eight clicks on large targets. Visual prediction took 477–626 ms. This excludes speech, dispatch and repaint. Each click had a separate instruction.
+Add `--native` to check frame sequence and acknowledgements. Add `--gestures` to switch to the gesture fixture. It checks manual input by default and adds model-driven hover and double-click checks with `--live`.
 
-## Reproduce offline
+Use `--vercel` to run the fixture in a billable Vercel Sandbox instead of Docker. Set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `VERCEL_PROJECT_ID` in the shell.
 
-Run `pnpm test` with FFmpeg installed. The [grounding suite](https://github.com/Melbourneandrew/remote-cua/tree/main/evals/grounding) scores logged decisions against decoded JPEG pixels. The [Gemini probes](https://github.com/Melbourneandrew/remote-cua/tree/main/experiments/gemini) examine native audiovisual timing separately.
+Run `pnpm test` with FFmpeg installed for offline SDK tests, including the historical JPEG coordinate regression.

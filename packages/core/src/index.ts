@@ -44,14 +44,6 @@ export type Audio = {
 };
 /** Desktop coordinates normalized independently of resolution. Both axes run from 0 to 1. The origin is top left, with x increasing rightward and y downward. */
 export type Point = { x: number; y: number };
-/** Locate one target in a screenshot for coordinate evaluations. Return null to abstain. Live sessions use `DesktopModel`. */
-export interface Predictor {
-  predict(
-    command: string,
-    screen: Screen,
-    signal: AbortSignal,
-  ): Promise<Point | null>;
-}
 /** Send audio while reading finalized commands from the asynchronous iterator. Close the stream to release the transcription connection. */
 export interface SpeechStream {
   send(audio: Audio): void;

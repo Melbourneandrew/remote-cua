@@ -3,8 +3,14 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@remote-cua/server": "workspace:*",
+    "@remote-cua/vercel-sandbox": "workspace:^",
     "remote-cua": "workspace:*",
-    "@remote-cua/cerebras": "workspace:*",
-    "@remote-cua/vercel-gateway": "workspace:*"
+    "screen-relay": "0.2.0",
+    "@types/ws": "8",
+    "ws": "8"
+  },
+  "scripts": {
+    "desktop": "node --env-file-if-exists=../.env.cerebras.local --import tsx desktop.ts"
   }
 }

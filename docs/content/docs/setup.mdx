@@ -12,7 +12,3 @@ In `examples/web/`, copy `.env.example` to `.env.local` and set `AI_GATEWAY_API_
 With the Gateway key alone, the host routes screenshots to Inkling 2 Small through Gateway. Set `CEREBRAS_API_KEY` to send visual commands directly to Cerebras instead. A Cerebras key alone enables visual text commands without speech.
 
 Both paths can incur charges. Use your own provider limits. Never set browser-visible environment variables for secrets.
-
-## Native interaction
-
-The experimental Duplex contract accepts audio, frames and action receipts independently. A future Interaction adapter can use it without waiting for transcription. The live example currently uses transcription and vision.

@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { setTimeout as wait } from "node:timers/promises";
 import { createComputer, defineSandbox, withSetup } from "remote-cua";
-import { dockerDesktop, type Endpoint } from "./provider.js";
+import { parseToken, type Endpoint } from "./provider.js";
 
 const run = promisify(execFile);
 async function docker(...args: string[]) {
@@ -13,7 +13,7 @@ async function docker(...args: string[]) {
 
 // Only launch the local demo image. The browser cannot supply image names,
 // launch flags, filesystem mounts, ports or relay credentials.
-export function newDesktop(image: string) {
+export function dockerDesktop(image: string) {
   const provider = defineSandbox<string>({
     accepts: (id): id is string =>
       typeof id === "string" && /^[0-9a-f]{64}$/.test(id),
@@ -40,31 +40,37 @@ export function newDesktop(image: string) {
       await docker("rm", "-f", id);
     },
   });
-  return withSetup(provider(), async (id, signal, defer) => {
+  return withSetup(provider(), async (id, signal) => {
     const address = await docker("port", id, "8080/tcp");
     const port = Number(/^127\.0\.0\.1:(\d+)$/.exec(address)?.[1]);
     if (!port) throw Error("Missing local desktop port");
 
     for (let attempt = 0; attempt < 40; attempt++) {
       signal.throwIfAborted();
-      const status = await docker("exec", id, "screen-relay", "status").catch(
-        () => "",
-      );
+      const status = await docker(
+        "exec",
+        id,
+        "screen-relay",
+        "status",
+        "--show-token",
+      ).catch(() => "");
       if (status.includes("ready")) {
-        await docker(
-          "exec",
-          "-d",
-          "-e",
-          "DISPLAY=:0",
-          "-e",
-          "XAUTHORITY=/home/node/.local/state/screen-relay/default/Xauthority",
-          id,
-          "sh",
-          "/opt/web/launch.sh",
-        );
-        const relay = await dockerDesktop(id, port).acquire(signal);
-        defer(() => relay.release());
-        return relay.desktop;
+        const endpoint = {
+          url: "http://127.0.0.1:" + port,
+          token: parseToken(status),
+        };
+        const launch = (...cmd: string[]) =>
+          docker(
+            "exec",
+            "-d",
+            "-e",
+            "DISPLAY=:0",
+            "-e",
+            "XAUTHORITY=/home/node/.local/state/screen-relay/default/Xauthority",
+            id,
+            ...cmd,
+          );
+        return { id, endpoint, launch };
       }
       await wait(200, undefined, { signal });
     }
@@ -127,9 +133,13 @@ export class Desktops {
     await Promise.all([...this.leases.values()].map((lease) => lease.close()));
   }
 }
-export function launchDesktop(signal: AbortSignal) {
-  return createComputer({
-    sandbox: newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-web"),
-    signal,
-  });
+export function launchDesktop(signal = new AbortController().signal) {
+  const sandbox = withSetup(
+    dockerDesktop(process.env.LIVE_IMAGE ?? "remote-cua-web"),
+    async ({ endpoint, launch }) => {
+      await launch("sh", "/opt/web/launch.sh");
+      return endpoint;
+    },
+  );
+  return createComputer({ sandbox, signal });
 }

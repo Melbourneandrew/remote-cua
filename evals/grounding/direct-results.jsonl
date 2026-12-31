@@ -1,3 +1,0 @@
-{"command":"Click the green square.","x":0.18,"y":0.75,"size":800,"point":{"x":0.179,"y":0.725},"passed":true,"ms":791,"gatewayMs":691}
-{"command":"Click the green square.","x":0.82,"y":0.23,"size":800,"point":{"x":0.822,"y":0.212},"ms":570,"attempt":1,"waitAndRetryMs":1,"passed":true,"gatewayMs":541}
-{"command":"Click the green square.","x":0.16,"y":0.2,"size":800,"point":{"x":0.16,"y":0.2},"ms":505,"attempt":2,"waitAndRetryMs":64550,"passed":true,"gatewayMs":1343}

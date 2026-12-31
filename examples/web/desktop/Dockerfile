@@ -1,4 +1,4 @@
-ARG BASE=remote-cua-eval
+ARG BASE=remote-cua-relay
 FROM ${BASE}
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends chromium chromium-sandbox fonts-liberation ca-certificates && rm -rf /var/lib/apt/lists/*

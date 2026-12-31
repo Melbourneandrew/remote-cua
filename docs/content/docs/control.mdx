@@ -87,7 +87,7 @@ void session.listen().catch(onError)
 
 Supply a trusted dispatch function, a speech adapter and a planner. Forward each authorized 16 kHz mono PCM16 packet with `session.audio(packet)`. Use `session.command(text)` for typed goals. Both routes use the same model and validation. Partial speech updates the UI. Only finalized speech triggers inference. Call `session.interrupt()` for manual input, `session.stop()` to also stop listening and `await session.close()` on disconnect.
 
-A native audio/video provider would consume timestamped inputs directly. The [Duplex experiment](https://github.com/Melbourneandrew/remote-cua/blob/main/experiments/desktop/point-session.ts) supports that transport shape. The live SDK currently uses transcription and screenshots.
+A native audio/video provider would consume timestamped inputs directly. The live SDK currently uses transcription and screenshots.
 
 ## Point and click
 

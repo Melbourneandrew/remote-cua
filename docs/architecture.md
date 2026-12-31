@@ -27,7 +27,7 @@ The directories `packages/sandboxes/` and `packages/models/` organize source. [n
 1. [screen-relay](https://github.com/vercel-labs/screen-relay/blob/main/PROTOCOL.md) separates viewing and input. The [host](../examples/web/native.ts) opens a view-only H.264 stream using the pinned SDK. The [viewer](../examples/web/playback.ts) uses WebCodecs and acknowledges drawn frames. No WebRTC is required. JPEG polling is the fallback.
 2. The controller receives voice directly. Relay microphone injection would send the user's speech into guest applications and compete for input ownership. The controller takes separate model screenshots on demand and on video activity during speech.
 3. The speech provider handles endpointing. The SDK queues Gateway finals and typed goals by default. The web demo opts into immediate redirection on a new final instruction. Each goal gets a current screenshot when it starts. Pixel changes alone never cancel a gesture. See [timing precedents and limits](content/docs/perception.mdx).
-4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. The [experimental Duplex interface](../experiments/desktop/point-session.ts) also accepts native asynchronous events without speech boundaries. Native Interaction is pending. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
+4. [Skydive](https://openai.com/index/meet-skydive/) and [Freefall](implementation-precedents.md) informed independent audio and visual streams. Today's live host pairs Grok STT with Inkling 2 Small. [Gemini trials](../experiments/gemini/LATENCY.md) did not establish reliable silent initiative.
 
 ## Sequence for a spoken click
 
@@ -82,6 +82,4 @@ The [relay viewer](https://github.com/vercel-labs/screen-relay/blob/f2c87b96226d
 
 ## Evidence and open work
 
-[Original voice tests](../experiments/desktop) verified eight large-target clicks with separate synthetic utterances. The [live socket check](../examples/web/check.ts) also exercised speech, manual input and text entry. A separate visual run verified hover, double-click, scrolling and a 365-pixel drag. An earlier double-click missed. This is a feasibility result on a controlled scene. Measure speech-end to visible effect, negative controls, moving targets, cancellation during ongoing input and cloud streaming performance before claiming comparable responsiveness to Skydive.
-
-The [Vercel smoke test](../examples/web/cloud-check.ts) confirmed Last month in the guest after two fixed-coordinate clicks at 1280 × 720 on the original fixture. The updated check targets the new report and needs a fresh cloud run. The persistent control socket closed in an earlier run, so the cloud path uses a single HTTPS input batch per gesture. This check isolates capture and input from voice recognition and coordinate prediction.
+The [desktop eval](../evals/desktop.ts) runs the web session handler against an instrumented guest. It checks both filters after one command and reads the result directly from the guest. The [eval guide](content/docs/experiments.mdx) covers replay, live inference, synthetic speech and Vercel Sandbox.

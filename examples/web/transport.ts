@@ -8,7 +8,6 @@ export async function openDesktop(endpoint: Endpoint, batched: boolean) {
     const session = await connect(endpoint);
     return {
       surface: session.surface,
-      capabilities: () => session.capabilities(),
       screenshot: () => session.screenshot(),
       close: () => session.close(),
       dispatch: (action: Dispatch[1], signal: AbortSignal, show: Dispatch[3]) =>
@@ -19,7 +18,6 @@ export async function openDesktop(endpoint: Endpoint, batched: boolean) {
   const caps = await client.capabilities();
   return {
     surface: { width: caps.width, height: caps.height },
-    capabilities: async () => caps,
     screenshot: () => client.screenshot(),
     close() {},
     async dispatch(

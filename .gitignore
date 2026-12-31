@@ -11,7 +11,7 @@ out/
 .vercel/
 .wrangler/
 *.jsonl
-!evals/grounding/*.jsonl
+!packages/models/vercel-gateway/test/grid.jsonl
 
 .output/
 *.tsbuildinfo

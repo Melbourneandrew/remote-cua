@@ -2,12 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fixture } from "../../../../evals/grounding/fixture.js";
+import { fixture } from "./fixture.js";
 test("replay grid against the green pixels of each decoded JPEG", () => {
-  const rows = readFileSync(
-    new URL("../../../../evals/grounding/grid.jsonl", import.meta.url),
-    "utf8",
-  )
+  const rows = readFileSync(new URL("./grid.jsonl", import.meta.url), "utf8")
     .trim()
     .split("\n");
   assert.equal(rows.length, 16);

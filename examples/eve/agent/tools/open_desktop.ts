@@ -4,7 +4,7 @@ import { z } from "zod";
 // Only return a public entry point. The user's browser signs in to the host.
 // The model never receives a viewer grant, sandbox ID or control token.
 export default defineTool({
-  description: "Open the configured factory workspace.",
+  description: "Open the configured desktop workspace.",
   inputSchema: z.object({}),
   execute() {
     const configured = process.env.DESKTOP_APP_URL;

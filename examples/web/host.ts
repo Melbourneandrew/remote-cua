@@ -1,10 +1,8 @@
 import { localKeys } from "./local-env.js";
 import { start } from "./connection.js";
 import { createServer } from "node:http";
-import { Desktops, launchDesktop, newDesktop } from "./desktops.js";
-import { dockerDesktop } from "./provider.js";
+import { Desktops, launchDesktop } from "./desktops.js";
 import { connectCloud, removeCloud } from "./cloud.js";
-import { createComputer } from "remote-cua";
 import { readFileSync } from "node:fs";
 import { WebSocketServer } from "ws";
 import { buildSync } from "esbuild";
@@ -23,17 +21,8 @@ async function launchCloud() {
     throw err;
   }
 }
-const lease = cloud
-  ? await launchCloud()
-  : await createComputer({
-      sandbox: process.argv.includes("--local")
-        ? newDesktop(process.env.LIVE_IMAGE ?? "remote-cua-web")
-        : dockerDesktop(
-            process.env.LIVE_CONTAINER,
-            Number(process.env.LIVE_RELAY_PORT ?? 8743),
-          ),
-    });
-const desktops = new Desktops(lease, cloud ? launchCloud : launchDesktop);
+const launch = cloud ? launchCloud : launchDesktop;
+const desktops = new Desktops(await launch(), launch);
 async function shutdown() {
   for (const ws of wss.clients) ws.terminate();
   server.close();

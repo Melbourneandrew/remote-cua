@@ -15,10 +15,5 @@
     "exactOptionalPropertyTypes": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": [
-    "packages/**/*.ts",
-    "evals/**/*.ts",
-    "experiments/desktop/*.ts",
-    "examples/web/*.ts"
-  ]
+  "include": ["packages/**/*.ts", "evals/**/*.ts", "examples/web/*.ts"]
 }
