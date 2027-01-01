@@ -1,0 +1,59 @@
+name: Publish SDK
+on:
+  workflow_dispatch: {} # Dry run only
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+concurrency: npm-publish
+jobs:
+  publish:
+    if: github.repository == 'Melbourneandrew/remote-cua' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Check release tag against all SDK versions
+        run: |
+          if [[ -z "$TAG" ]]; then
+            export TAG="v$(node -p 'require("./packages/core/package.json").version')"
+            echo "TAG=$TAG" >> "$GITHUB_ENV"
+          fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          pnpm --filter './packages/**' exec node -e '
+            const pkg = require("./package.json")
+            if (pkg.private || "v" + pkg.version !== process.env.TAG) throw Error(pkg.name)
+          '
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Build npm tarballs
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          pnpm --filter './packages/**' exec pnpm pack --pack-destination "$RUNNER_TEMP/sdk"
+      - name: Validate tarballs
+        run: |
+          for file in "$RUNNER_TEMP"/sdk/*.tgz; do
+            npm publish "$file" --access public --dry-run
+          done
+      - name: Publish core first, then adapters
+        if: github.event_name == 'release'
+        run: |
+          cd "$RUNNER_TEMP/sdk"
+          for file in "remote-cua-${TAG#v}.tgz" remote-cua-[a-z]*.tgz; do
+            name=$(tar -xOf "$file" package/package.json | jq -r .name)
+            if npm view "$name@${TAG#v}" version >/dev/null 2>&1; then
+              echo "$name already published"
+              continue
+            fi
+            npm publish "$file" --access public --provenance
+          done

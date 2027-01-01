@@ -1,11 +1,30 @@
 {
   "name": "@remote-cua/server",
+  "version": "0.1.0",
   "description": "Run the agent loop, queue commands and deliver validated gestures to a desktop.",
-  "private": true,
+  "license": "UNLICENSED",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Melbourneandrew/remote-cua.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://melbourneandrew.github.io/remote-cua/api/server/",
+  "files": [
+    "dist"
+  ],
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": "./dist/index.js",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "scripts": {
+    "prepack": "tsc --module NodeNext --target ES2022 --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --skipLibCheck --declaration --rootDir src --outDir dist src/index.ts"
+  },
   "dependencies": {
     "remote-cua": "workspace:*",
     "zod": "4"
-  },
-  "exports": "./src/index.ts"
+  }
 }

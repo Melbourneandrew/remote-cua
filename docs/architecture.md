@@ -13,7 +13,7 @@ The [live example](../examples/web) runs a browser, a trusted Node host and a Li
 | `@remote-cua/vercel-gateway` | Streaming transcription and visual prediction via Vercel AI Gateway |
 | `@remote-cua/cerebras` | Direct visual prediction |
 
-The directories `packages/sandboxes/` and `packages/models/` organize source. [npm scopes](https://docs.npmjs.com/cli/v11/using-npm/scope/) give a package a scope and a name. [Node subpath exports](https://nodejs.org/api/packages.html#subpath-exports) would make `@remote-cua/sandboxes/vercel` a member of one shared package. Following [AI SDK providers](https://ai-sdk.dev/providers/community-providers/custom-providers), independent manifests let consumers select dependencies. Keep these workspace packages private until release. See [plugin research](plugins.md).
+The directories `packages/sandboxes/` and `packages/models/` organize source. [npm scopes](https://docs.npmjs.com/cli/v11/using-npm/scope/) give a package a scope and a name. [Node subpath exports](https://nodejs.org/api/packages.html#subpath-exports) would make `@remote-cua/sandboxes/vercel` a member of one shared package. Following [AI SDK providers](https://ai-sdk.dev/providers/community-providers/custom-providers), independent manifests let consumers select dependencies. See [plugin research](plugins.md).
 
 ## Ownership and trust
 

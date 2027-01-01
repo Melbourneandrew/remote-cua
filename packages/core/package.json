@@ -1,7 +1,26 @@
 {
   "name": "remote-cua",
+  "version": "0.1.0",
   "description": "Acquire a computer, adapt a sandbox provider and exchange screen, audio and action data.",
-  "private": true,
+  "license": "UNLICENSED",
   "type": "module",
-  "exports": "./src/index.ts"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Melbourneandrew/remote-cua.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://melbourneandrew.github.io/remote-cua/api/core/",
+  "files": [
+    "dist"
+  ],
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": "./dist/index.js",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "scripts": {
+    "prepack": "tsc --module NodeNext --target ES2022 --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --skipLibCheck --declaration --rootDir src --outDir dist src/index.ts"
+  }
 }

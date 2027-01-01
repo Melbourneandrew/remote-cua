@@ -1,11 +1,30 @@
 {
   "name": "@remote-cua/vercel-sandbox",
+  "version": "0.1.0",
   "description": "Create a Vercel Sandbox or borrow one that is already running.",
-  "private": true,
+  "license": "UNLICENSED",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Melbourneandrew/remote-cua.git",
+    "directory": "packages/sandboxes/vercel"
+  },
+  "homepage": "https://melbourneandrew.github.io/remote-cua/api/vercel-sandbox/",
+  "files": [
+    "dist"
+  ],
+  "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": "./dist/index.js",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "scripts": {
+    "prepack": "tsc --module NodeNext --target ES2022 --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --skipLibCheck --declaration --rootDir src --outDir dist src/index.ts"
+  },
   "dependencies": {
     "remote-cua": "workspace:*",
     "@vercel/sandbox": "5.4.1"
-  },
-  "exports": "./src/index.ts"
+  }
 }
