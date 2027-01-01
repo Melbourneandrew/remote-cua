@@ -71,9 +71,6 @@ importers:
 
   evals:
     dependencies:
-      '@remote-cua/server':
-        specifier: workspace:*
-        version: link:../packages/server
       '@remote-cua/vercel-sandbox':
         specifier: workspace:^
         version: link:../packages/sandboxes/vercel
@@ -107,15 +104,9 @@ importers:
 
   examples/web:
     dependencies:
-      '@remote-cua/browser':
-        specifier: workspace:*
-        version: link:../../packages/browser
       '@remote-cua/cerebras':
         specifier: workspace:*
         version: link:../../packages/models/cerebras
-      '@remote-cua/server':
-        specifier: workspace:*
-        version: link:../../packages/server
       '@remote-cua/vercel-gateway':
         specifier: workspace:*
         version: link:../../packages/models/vercel-gateway
@@ -153,13 +144,11 @@ importers:
         specifier: '4'
         version: 4.6.7
 
-  packages/browser:
+  packages/core:
     dependencies:
-      remote-cua:
-        specifier: workspace:*
-        version: link:../core
-
-  packages/core: {}
+      zod:
+        specifier: '4'
+        version: 4.6.7
 
   packages/models/cerebras:
     dependencies:
@@ -187,15 +176,6 @@ importers:
       remote-cua:
         specifier: workspace:*
         version: link:../../core
-
-  packages/server:
-    dependencies:
-      remote-cua:
-        specifier: workspace:*
-        version: link:../core
-      zod:
-        specifier: '4'
-        version: 4.6.7
 
 packages:
 

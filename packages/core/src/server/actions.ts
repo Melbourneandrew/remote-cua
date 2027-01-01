@@ -1,4 +1,4 @@
-import type { Point } from "remote-cua";
+import type { Point } from "../index.js";
 /** Identifies the physical gesture to deliver to the desktop. */
 export enum ActionKind {
   Click,

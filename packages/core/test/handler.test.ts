@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createComputerHandler } from "../src/index.js";
+import { createComputerHandler } from "../src/server/index.js";
 test("watch grants require authorization and cannot be cached", async () => {
   let issued = 0;
   const route = createComputerHandler({

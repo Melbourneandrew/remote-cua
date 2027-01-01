@@ -7,7 +7,7 @@ import {
   InterruptCause,
   displayStyle,
   DisplayScale,
-} from "@remote-cua/browser";
+} from "remote-cua/browser";
 import { Message } from "./shared.js";
 const surface = document.querySelector("main")!,
   img = document.querySelector("img")!,

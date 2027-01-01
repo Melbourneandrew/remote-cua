@@ -1,4 +1,4 @@
-import { ActionKind, type Action } from "@remote-cua/server";
+import { ActionKind, type Action } from "remote-cua/server";
 import type { Session } from "screen-relay";
 import {
   type InputEvent,

@@ -41,7 +41,7 @@ export function SessionMap() {
           <strong>
             <Server size={17} aria-hidden /> Your server
           </strong>
-          <span>@remote-cua/server</span>
+          <span>remote-cua/server</span>
           <div>Holds credentials · checks actions · sends input</div>
         </div>
         <div className="channels">

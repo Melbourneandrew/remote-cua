@@ -1,6 +1,6 @@
 import type { commandLog } from "./logging.js";
 import { z } from "zod";
-import type { DesktopModel, DesktopTurn, Screen } from "remote-cua";
+import type { DesktopModel, DesktopTurn, Screen } from "../index.js";
 import {
   hasControlCharacters,
   ActionKind,

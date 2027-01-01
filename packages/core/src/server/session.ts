@@ -4,7 +4,7 @@ import {
   type Point,
   type SpeechStream,
   type Transcriber,
-} from "remote-cua";
+} from "../index.js";
 import {
   controller,
   Delivery,

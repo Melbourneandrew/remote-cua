@@ -14,7 +14,7 @@ The system message stays fixed. Each connected desktop session appends user comm
 The SDK supplies the desktop planner and gesture definitions. Set session policy in trusted server code. For example, a report viewer can allow only scrolling.
 
 ```ts
-import { ActionKind, openDesktopSession } from "@remote-cua/server"
+import { ActionKind, openDesktopSession } from "remote-cua/server"
 
 const session = openDesktopSession({
   frames, model, dispatch, onError,
@@ -76,7 +76,7 @@ A field edit performs the click and keyboard sequence directly. No model checks 
 The browser streams microphone PCM to the host. Independently, the SDK samples screen-relay on the guest and keeps the latest JPEG. The viewer uses H.264 over WebSocket with a JPEG fallback. The controller samples the guest directly. This avoids decoding a second video stream or capturing the local cursor overlay.
 
 ```ts
-import { FrameSource, openDesktopSession } from "@remote-cua/server"
+import { FrameSource, openDesktopSession } from "remote-cua/server"
 
 const frames = new FrameSource(captureGuestJpeg)
 await frames.read()

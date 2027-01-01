@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@remote-cua/server": "workspace:*",
     "@remote-cua/vercel-sandbox": "workspace:^",
     "remote-cua": "workspace:*",
     "screen-relay": "0.2.0",

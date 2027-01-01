@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DisplayScale, displayStyle } from "../src/index.js";
+import { DisplayScale, displayStyle } from "../src/browser/index.js";
 
 test("Fit fills the viewer with normal interpolation by default", () => {
   assert.deepEqual(displayStyle(1600, 1200), {

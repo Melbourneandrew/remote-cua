@@ -17,21 +17,30 @@ const packages = globSync("packages/**/package.json", {
   cwd: root,
   exclude: ["**/node_modules/**", "**/dist/**"],
 })
-  .map((path) => {
+  .flatMap((path) => {
     const file = join(root, path);
-    const {
-      name,
-      description,
-      exports: entry,
-    } = JSON.parse(readFileSync(file, "utf8"));
-    if (!description || typeof entry !== "string")
-      throw Error(`Check description and exports in ${path}`);
-    return {
-      name,
-      description,
-      entry: resolve(dirname(file), entry),
-      slug: name === "remote-cua" ? "core" : name.split("/").at(-1),
+    const pkg = JSON.parse(readFileSync(file, "utf8"));
+    const entries =
+      typeof pkg.exports === "string" ? { ".": pkg.exports } : pkg.exports;
+    const descriptions = {
+      ".": pkg.description,
+      "./browser":
+        "Render a remote pointer and interrupt automation when the user takes control.",
+      "./server":
+        "Run the agent loop and deliver validated gestures to a desktop.",
     };
+    return Object.entries(entries).map(([key, entry]) => {
+      const name = pkg.name + key.slice(1);
+      const description = descriptions[key];
+      if (!description || typeof entry !== "string")
+        throw Error(`Check description and exports in ${path}`);
+      return {
+        name,
+        description,
+        entry: resolve(dirname(file), entry),
+        slug: name === "remote-cua" ? "core" : name.split("/").at(-1),
+      };
+    });
   })
   .sort((a, b) => a.slug.localeCompare(b.slug, "en"));
 const config = ts.readConfigFile(join(root, "tsconfig.json"), (path) =>
@@ -118,7 +127,7 @@ for (const { entry, name, slug, description } of packages) {
   const links = entries.map(
     ({ label }) => `[\`${label}\`](/api/${slug}/#${label.toLowerCase()})`,
   );
-  index += `## ${name}\n\n${description}\n\n${links.join(" ")}\n\n[Browse package →](/api/${slug}/)\n\n`;
+  index += `## ${name}\n\n${description}\n\n${links.join(" ")}\n\n[Browse API →](/api/${slug}/)\n\n`;
   pages.set(
     slug,
     frontmatter(name, description) + entries.map((e) => e.body).join("\n"),
@@ -133,5 +142,5 @@ for (const file of globSync("*.mdx", { cwd: output })) {
 for (const [slug, body] of pages)
   writeFileSync(join(output, slug + ".mdx"), body);
 console.log(
-  `Documented ${count} public exports across ${packages.length} packages.`,
+  `Documented ${count} public exports across ${packages.length} entry points.`,
 );

@@ -1,4 +1,4 @@
-import { bindCursor } from "../../packages/browser/src/index.ts";
+import { bindCursor } from "../../packages/core/src/browser/index.ts";
 const el = (id) => document.getElementById(id);
 const frames = await (await fetch("./frames.json")).json();
 let epoch = 0,

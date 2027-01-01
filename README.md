@@ -15,7 +15,7 @@ See the [web example](examples/web) for sign-in options, hosting requirements an
 flowchart TB
     B["Browser"]
     D["Agent sandbox<br/>Linux + Screen Relay"]
-    S["Your server<br/>@remote-cua/server"]
+    S["Your server<br/>remote-cua/server"]
     T["Speech to text"]
     M["Vision model"]
 

@@ -9,7 +9,7 @@ function project(x, y, w, h, boxW, boxH) {
   };
 }
 
-// packages/browser/src/index.ts
+// packages/core/src/browser/index.ts
 function bindCursor(surface, pointer2, width, height, interrupt) {
   let epoch2 = -1;
   let latest;

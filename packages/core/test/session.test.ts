@@ -6,7 +6,7 @@ import {
   FrameSource,
   Delivery,
   ActionKind,
-} from "../src/index.js";
+} from "../src/server/index.js";
 
 enum Tool {
   Done = "done",

@@ -16,7 +16,8 @@ function checkBoundary(path, file) {
     )
       continue;
     if (
-      manifest.name !== "remote-cua" &&
+      (manifest.name !== "remote-cua" ||
+        path.startsWith("packages/core/src/server/")) &&
       deps.some((dep) => specifier === dep || specifier.startsWith(dep + "/"))
     )
       continue;

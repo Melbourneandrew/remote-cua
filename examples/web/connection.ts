@@ -12,7 +12,7 @@ import {
   Key,
   Delivery,
   type Action,
-} from "@remote-cua/server";
+} from "remote-cua/server";
 import { gatewaySession } from "@remote-cua/vercel-gateway";
 import { cerebras, ReasoningEffort } from "@remote-cua/cerebras";
 

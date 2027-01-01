@@ -22,7 +22,7 @@ Open **Display** in the web sidebar. **Fit to window** keeps the whole desktop v
 The [Screen Relay viewer](https://github.com/vercel-labs/screen-relay/blob/f2c87b96226d5393bf6a0cde3396f23679c4185c/viewer/main.ts#L2248-L2289) uses the same defaults. Scaling happens locally and leaves the model screenshot and guest resolution unchanged.
 
 ```ts
-import { displayStyle, DisplayScale } from "@remote-cua/browser"
+import { displayStyle, DisplayScale } from "remote-cua/browser"
 
 Object.assign(surface.style, displayStyle(width, height, {
   scale: DisplayScale.Actual,

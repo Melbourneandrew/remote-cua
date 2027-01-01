@@ -8,9 +8,7 @@
     "build:vercel": "pnpm run build && node build-vercel.mjs"
   },
   "dependencies": {
-    "@remote-cua/browser": "workspace:*",
     "@remote-cua/cerebras": "workspace:*",
-    "@remote-cua/server": "workspace:*",
     "@remote-cua/vercel-gateway": "workspace:*",
     "@remote-cua/vercel-sandbox": "workspace:^",
     "@types/ws": "8",

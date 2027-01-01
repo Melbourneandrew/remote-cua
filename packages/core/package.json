@@ -1,7 +1,7 @@
 {
   "name": "remote-cua",
   "version": "0.1.0",
-  "description": "Acquire a computer, adapt a sandbox provider and exchange screen, audio and action data.",
+  "description": "Control remote desktops by voice, text or pointer with an interruptible computer-use agent.",
   "license": "UNLICENSED",
   "type": "module",
   "repository": {
@@ -9,18 +9,29 @@
     "url": "git+https://github.com/Melbourneandrew/remote-cua.git",
     "directory": "packages/core"
   },
-  "homepage": "https://melbourneandrew.github.io/remote-cua/api/core/",
+  "homepage": "https://melbourneandrew.github.io/remote-cua/api/",
   "files": [
     "dist"
   ],
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser/index.ts",
+    "./server": "./src/server/index.ts"
+  },
   "publishConfig": {
     "access": "public",
-    "exports": "./dist/index.js",
+    "exports": {
+      ".": "./dist/index.js",
+      "./browser": "./dist/browser/index.js",
+      "./server": "./dist/server/index.js"
+    },
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts"
   },
   "scripts": {
-    "prepack": "tsc --module NodeNext --target ES2022 --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --skipLibCheck --declaration --rootDir src --outDir dist src/index.ts"
+    "prepack": "tsc --module NodeNext --target ES2022 --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --skipLibCheck --declaration --rootDir src --outDir dist src/index.ts src/browser/index.ts src/server/index.ts"
+  },
+  "dependencies": {
+    "zod": "4"
   }
 }

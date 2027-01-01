@@ -6,7 +6,7 @@ import {
   type DesktopTurn,
   InputKind,
   type Screen,
-} from "remote-cua";
+} from "../index.js";
 
 import { ActionKind, type Action } from "./actions.js";
 /** Supply a capture function returning JPEG bytes. Concurrent reads share a capture. A fresh read waits for any pending capture before starting another. Byte-identical JPEGs keep the same revision. Exclude timestamps and cursor overlays from captures. */

@@ -1,5 +1,5 @@
 import { createComputer, withSetup } from "remote-cua";
-import { Key } from "@remote-cua/server";
+import { Key } from "remote-cua/server";
 import { parseMessage } from "screen-relay/protocol";
 import WebSocket, { WebSocketServer } from "ws";
 import { setTimeout as delay } from "node:timers/promises";

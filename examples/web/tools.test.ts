@@ -5,7 +5,7 @@ import {
   Delivery,
   FrameSource,
   Key,
-} from "@remote-cua/server";
+} from "remote-cua/server";
 import type { InputEvent } from "screen-relay/protocol";
 import { deliver } from "./input.js";
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pino from "pino";
 import type { Screen } from "remote-cua";
-import type { LoggingOptions } from "@remote-cua/server";
+import type { LoggingOptions } from "remote-cua/server";
 
 export function desktopLogging(
   desktopId: number,

@@ -8,7 +8,7 @@ import {
   Delivery,
   FrameSource,
   openDesktopSession,
-} from "@remote-cua/server";
+} from "remote-cua/server";
 
 test("one native act per decision, automatic observation and an append-only session", async () => {
   const requests: string[] = [];

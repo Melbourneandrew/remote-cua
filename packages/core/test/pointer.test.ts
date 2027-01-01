@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindCursor, InterruptCause } from "../src/index.js";
+import { bindCursor, InterruptCause } from "../src/browser/index.js";
 test("resizes, ignores old samples and yields to the user", () => {
   const surface = Object.assign(new EventTarget(), {
     clientWidth: 800,

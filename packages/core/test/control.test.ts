@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ActionKind, Delivery, FrameSource, Key } from "../src/index.js";
-import { controller } from "../src/control.js";
-import type { Action } from "../src/index.js";
+import { ActionKind, Delivery, FrameSource, Key } from "../src/server/index.js";
+import { controller } from "../src/server/control.js";
+import type { Action } from "../src/server/index.js";
 const at = { x: 0.25, y: 0.75 };
 const source = () => new FrameSource(async () => Uint8Array.of(1));
 test("coalesces captures and tracks changes to pixels", async () => {

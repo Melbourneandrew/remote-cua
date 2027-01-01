@@ -8,8 +8,8 @@ description: The SDK lives in one pnpm workspace. Each optional provider has its
 ## Runtime
 
 - `remote-cua` defines compute leases, model and speech adapters, and media types.
-- `@remote-cua/browser` binds a cursor to the displayed content rectangle.
-- `@remote-cua/server` handles watch requests, screen revisions, commands and dispatch.
+- `remote-cua/browser` binds a cursor to the displayed content rectangle.
+- `remote-cua/server` handles watch requests, screen revisions, commands and dispatch.
 
 ## Providers
 
@@ -17,9 +17,7 @@ description: The SDK lives in one pnpm workspace. Each optional provider has its
 - `@remote-cua/vercel-gateway` provides streaming transcription and vision.
 - `@remote-cua/cerebras` provides direct vision inference.
 
-These are workspace packages. Public npm releases are pending. A path like `@remote-cua/sandboxes/vercel` would be a subpath of a shared package. Separate package names keep provider dependencies optional.
-
-[Read the architecture decisions](https://github.com/Melbourneandrew/remote-cua/blob/main/docs/architecture.md)
+Install only the providers you use. For example, `npm install remote-cua @remote-cua/cerebras` includes the browser and server entry points and the Cerebras adapter. It leaves out both Vercel adapters.
 
 ## Add a sandbox provider
 

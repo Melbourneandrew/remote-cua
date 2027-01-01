@@ -1,4 +1,4 @@
-import type { Point } from "remote-cua";
+import type { Point } from "../index.js";
 import { project } from "./project.js";
 
 /** Distinguish manual pointer takeover from an explicit stop so the host can keep listening during manual interaction. */
